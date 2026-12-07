@@ -325,8 +325,8 @@ export interface AutoSelectResult {
   - `X-Frame-Options: DENY`
   - `Referrer-Policy: strict-origin-when-cross-origin`
   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
-  - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self';`
-  - ※インライン `style` 属性は使用していないため `style-src 'self'` で厳格に保護可能（印刷・実機で動作検証すること）。
+  - `Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self';`
+  - ※Cloudflare Web Analytics（Cookie レス計測）のビーコンのみ許可。インライン `style` 属性は使用していないため `style-src 'self'` で保護する。
 
 ---
 

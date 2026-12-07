@@ -22,7 +22,7 @@
   - `localStorage` は `persistence.ts` で破損JSON・型不整合を項目単位フォールバックで安全処理済み
   - リポジトリ内に API キー・トークン・`.env`・個人情報なし
 - [x] **`.gitignore` 整備**：`.claude/` 等ローカルAI作業フォルダがコミットされないよう `.gitignore` に追記
-- [x] **HTTPセキュリティヘッダー**：`public/_headers`（CSP `script-src 'self'; style-src 'self'`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`）を配置し、デプロイ後にスタイル崩れがないことを確認
+- [x] **HTTPセキュリティヘッダー**：`public/_headers`（CSP `script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; connect-src 'self' https://cloudflareinsights.com`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`）を配置し、デプロイ後にスタイル崩れ・Web Analytics 計測が正常であることを確認
   - 2026-12-08 Claude Code：同ヘッダーを付与したローカル配信で CSP 違反ゼロ・スタイル正常を確認済み。**デプロイ後の実環境確認は未実施**
 - [x] **認証・認可・課金**：`N/A`（MVPは完全フロントエンド完結・認証課金なし）
 
@@ -30,7 +30,7 @@
 - [x] **本業の競合・秘密保持**：DIY・木工板取り領域であり、本業（カレンダー・予定共有）とは完全に無関係
 - [x] **ライセンス確認**：React (MIT), Vite (MIT), Vitest (MIT), lucide-react (ISC), TypeScript (Apache-2.0) — いずれも商用利用・公開に問題なし
 - [x] **免責事項の表示**：フッターおよび印刷用カット依頼表に、計算値は参考値であり実寸・反り・刃厚・強度の確認を促す簡潔な免責注記を追加（Claude Code 仕上げで対応）
-- [x] **プライバシーポリシー / 解析ツール**：`N/A`（MVPでは外部解析ツール・Cookie収集・個人情報取得を行わない。将来アクセス解析を導入する際は整備する）
+- [x] **プライバシーポリシー / 解析ツール**：Cloudflare Web Analytics（Cookie レス・個人情報非収集）のみ利用。将来 GA4 等の Cookie 追跡ツールを導入する際はプライバシーポリシーを整備する
 - [x] **特定商取引法に基づく表記**：`N/A`（無料公開）
 
 ## 3. 品質・ベストプラクティス・UX
