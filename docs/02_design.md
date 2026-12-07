@@ -49,7 +49,7 @@ projects/itadori/
 └── src/
     ├── main.tsx
     ├── App.tsx
-    ├── index.css                         # 画面用CSS + 印刷用 @media print スタイル
+    ├── index.css                         # 画面用CSS（冒頭にPreflight相当リセット） + 印刷用 @media print スタイル
     ├── domain/                           # 【React非依存・純粋TypeScript】
     │   ├── types.ts                      # 全ドメイン型定義
     │   ├── constants.ts                  # ホームセンター定番規格・板厚・切り代プリセット
@@ -70,8 +70,11 @@ projects/itadori/
     ├── state/
     │   ├── persistence.ts                # localStorage保存/復元（itadori.v1・項目単位フォールバック・newPartId）
     │   ├── persistence.test.ts           # 永続化・破損データ耐性テスト
+    │   ├── previewSelection.ts           # 比較バーの一時プレビュー状態・設計シグネチャ判定
+    │   ├── previewSelection.test.ts      # プレビュー自動リセット単体テスト
     │   └── useItadoriState.ts            # React状態管理フック
     └── components/
+        ├── Disclaimer.tsx                # DIY向け免責注記（フッター・印刷シート共用）
         ├── Fields.tsx                    # 数値入力（0表示・空欄NaNエラー扱い）等の共通フィールド
         ├── Header.tsx                    # タイトル・モード切替・印刷ボタン・リセット
         ├── FurnitureForm.tsx             # かんたん家具設計フォーム（3テンプレート・外寸・板厚・組み方・初心者説明）
@@ -303,7 +306,7 @@ export interface AutoSelectResult {
   - 板材・カット設定パネル：自動おすすめ／手動指定、切り代（計算例つき）、木目・板取り図・歩留まりの折りたたみ用語説明
 - **右ペイン（板取り結果・図面エリア）**：
   - サマリーカード（推奨規格・必要枚数・歩留まり・カット回数）
-  - 定番規格の比較バー（折りたたみ `<details>` 表示。別規格を一時プレビュー可能とし、**外寸・パーツ・切り代など設計変更時は最新のおすすめ規格へ自動リセット**する）
+  - 定番規格の比較バー（折りたたみ `<details>` 表示。別規格を一時プレビュー可能とし、**板取り結果に影響する設計変更（切り代・パーツ寸法/枚数/木目・家具パラメータ変更）時は最新のおすすめ規格へ自動リセット**する。パーツ名のみの変更では保持）
   - 未配置エラーバナー
   - 板材ごとの SVG カット配置図（木目矢印・パーツ寸法・カット線・端材寸法）
 - **フッターおよび印刷専用ビュー（`PrintCutSheet` / `@media print`）**：
@@ -328,7 +331,7 @@ export interface AutoSelectResult {
 ---
 
 ## 8. 完了条件（Acceptance Criteria）
-- [x] `npm run build` / `npx tsc --noEmit` / `npm test`（343件）がエラーなく通る
-- [x] 3種の家具テンプレート・2Dギロチンカット不変条件・自動選択・永続化耐性がテストで検証されている
-- [x] ブラウザ上でリアルタイム再計算・リロード復元・印刷プレビューが動作する
-- [ ] リリース前仕上げ完了（未使用Tailwind削除、比較バーの自動リセット、OGP/favicon、免責注記、`public/_headers`、`.gitignore` 整備、セキュリティ確認）
+- [x] `npm run build` / `npx tsc --noEmit` / `npm test`（354件）がエラーなく通る
+- [x] 3種の家具テンプレート・2Dギロチンカット不変条件・自動選択・永続化耐性・比較バー自動リセットがテストで検証されている
+- [x] ブラウザ上でリアルタイム再計算・リロード復元・印刷プレビュー・厳格CSP（違反ゼロ）が動作する
+- [x] リリース前仕上げ完了（未使用Tailwind削除、OGP/favicon、免責注記、セキュリティヘッダー、`.gitignore` 整備）※`npm ci` / `npm audit` はCI/ビルド環境で最終確認
