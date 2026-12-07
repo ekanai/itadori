@@ -1,46 +1,88 @@
 # 03. 進捗・ハンドオフログ（Status & Handoff）
 
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
-- **現在フェーズ**：`MVP実装完了・実機レビュー待ち`
-- **次のアクション**：実物の作例で寸法・依頼図を照合し、店頭での読みやすさを確認する
+- **現在フェーズ**：`公開前仕上げ完了・リリース作業待ち`
+- **次のアクション**：npm が使える環境で `npm ci` / `npm audit` を実行 → `main` 統合 → Cloudflare Pages / Vercel へ公開
 
 ---
 
 ## タスクボード
 
-### Ready for Claude Code（分析・テスト・改修待ち）
-- [ ] モバイル実機レビュー（実端末でのタップ操作・数値入力・印刷）
+### Ready for Claude Code（公開前仕上げ・最終検証）
+- [x] 未使用パッケージ削除（`tailwindcss`, `postcss`, `autoprefixer` および `tailwind.config.js`, `postcss.config.js`）＋ `package-lock.json` 更新（npm 未使用で整合。下記ログ参照）
+- [x] 比較バーの一時プレビュー選択を、外寸・パーツ・切り代等の設計変更時に自動リセットする挙動へ修正（＋テスト追加）
+- [x] 公開向け仕上げ：`index.html` の `meta description` / OGP / `public/favicon.svg`、フッター＆印刷用カット依頼表への簡潔な免責注記、`public/_headers`（CSP等セキュリティヘッダー）、`.gitignore` への `.claude/` 追記
+- [x] `npx tsc --noEmit` / `npm run build` / `npm test` の全パス確認（354件）
+- [ ] `npm audit` および `npm ci` による lockfile 検証：**未確認**（作業環境に npm が無いため。下記ログ参照）
 
-### Ready for Antigravity（設計書反映待ち）
-- [ ] `docs/02_design.md` へ下記「設計書へ反映すべき変更点」（2026-12-08 Claude Code）を反映
-
-### Review / Design Update（Antigravity・人間確認待ち）
-- [ ] 実装完了後の実機操作レビュー（DIY目線での使い勝手・計算妥当性チェック）
+### Ready for Release（人間・Antigravity）
+- [ ] GitHub リポジトリ作成 → `main` ブランチへマージ＆push
+- [ ] Cloudflare Pages または Vercel で公開・実機（スマホ含む）＆印刷確認
+- [ ] `docs/04_release_checklist.md` の残項目チェック完了＆ `PORTFOLIO.md` を `Launched` へ更新
 
 ### Done
+- [x] 公開前仕上げ（依存削除・プレビュー自動リセット・メタ情報/favicon・免責注記・セキュリティヘッダー・`.gitignore`）（Claude Code, 2026-12-08）
+- [x] `docs/02_design.md` の設計書同期＆最新セキュリティアドバイザリ照合・`docs/04_release_checklist.md` 作成（Antigravity, 2026-12-08）
+- [x] 静的プレビューによるユーザー実機確認（2026-12-08）
 - [x] 初版コードの設計整合性レビュー・境界値／不変条件テスト拡充（21件→343件）・不具合修正（Claude Code, 2026-12-08）
-- [x] Step 1: プロジェクト初期化（Vite + React + TS + Tailwind + Vitest）
-- [x] Step 2: ドメイン型・定数・家具テンプレート展開ロジック＋単体テスト
-- [x] Step 3: 2Dギロチンカット最適化エンジン＆ホームセンター規格自動選択＋単体テスト
-- [x] Step 4: UI実装（家具設計・2D正面プレビュー・自由パーツ入力・SVGカット図・localStorage永続化）
-- [x] Step 5: 印刷用カット依頼シート（`@media print`）実装・ビルド/テスト確認
-
-- [x] `PORTFOLIO.md` への案件登録
-- [x] `projects/itadori` プロジェクト雛形・ルールファイル作成
-- [x] `docs/01_concept.md` 確定（木工ベストプラクティス仕様反映）
-- [x] `docs/adr/ADR-0001-architecture-and-woodworking-defaults.md` 作成
-- [x] `docs/02_design.md` 作成完了
+- [x] Step 1〜5: MVP初版実装（Codex, 2026-12-08）
+- [x] プロジェクト立ち上げ・企画書・ADR・設計書初版作成（Antigravity, 2026-12-07）
 
 ---
 
 ## 設計ドリフト / 要確認メモ
-- （Claude Code 2026-12-08）以下の各項目と、ハンドオフログ「設計書へ反映すべき変更点」を `02_design.md` に正式反映する必要あり。
-- 同期計算中のブラウザ負荷を抑えるため、1設計500枚までとし、超過時は入力を保持して計算を停止する。
-- 自由入力でも依頼表に板厚を明記できるよう、家具モードと共通の板厚欄を設けた。配置不能・入力不備のある計画は印刷ボタンを無効にする。
+- 2026-12-08 時点の設計ドリフトはすべて `docs/02_design.md` へ反映済み。
 
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-08 | Claude Code：公開前仕上げ・最終検証
+**確認結果**：`tsc --noEmit` 成功／`tsc --noEmit && vite build` 成功（CSS 8.28→5.07 kB）／`vitest run` 8ファイル・354件成功。
+※作業端末には npm/node が未インストールのため、Codex 同梱の Node v24.22.1 で `node_modules/.bin` の tsc・vite・vitest を直接実行した（package.json の scripts と同内容）。
+
+#### 1. 未使用依存の削除
+- `package.json` から `tailwindcss` / `postcss` / `autoprefixer` を削除、`tailwind.config.js` / `postcss.config.js` を削除。
+- **見た目の維持**：Tailwind が実際に出力していたのは Preflight（リセットCSS）のみで、ユーティリティ（`.table` / `.filter`）はクラス未使用だった。既存CSSは Preflight 前提（見出しの余白0・ボタン背景透明・`svg{display:block}` 等）のため、`@tailwind` 指令を **同等の素のCSSリセット**（`src/index.css` 冒頭、MIT出典を明記）に置き換えた。ビルド成果物で `--tw-` 変数ゼロ、ブラウザで外観が従来どおりであることを確認。
+- **`package-lock.json` の整合（npm を使わずに実施）**：lockfile v3 の `packages` を npm と同じ解決規則（各パッケージ位置から上位の `node_modules` を順に探索）でルートから辿り、到達不能になった **72エントリ**（tailwindcss・autoprefixer・postcss-* ・sucrase・chokidar・browserslist 系・Vite の任意 peer である jiti 等）を削除。185→113エントリ。`postcss` 本体は Vite の依存として残る。
+  - 妥当性確認：同じスクリプトを変更前の lockfile に適用すると削除0件・未解決0件（＝誤削除しない）。変更後も未解決0件、lockfile の全エントリが `node_modules` に実在。ルートの依存一覧は npm と同じアルファベット順。
+  - ローカル `node_modules` からも同じパッケージと壊れた `.bin` リンクを削除し、隠しlockfile `node_modules/.package-lock.json` は削除（npm が次回再生成）。
+  - **未確認事項**：npm 本体による検証は未実施。npm が使える環境で **`npm ci`**（lockfile と package.json の不一致があれば失敗する）を一度実行して確認すること。差分が出た場合は `npm install --package-lock-only` の結果を正とする。
+
+#### 2. 比較バーの一時プレビュー自動リセット
+- `src/state/previewSelection.ts`（React非依存）を新設。選択は「選んだ時点の設計シグネチャ」（切り代＋各パーツの長さ・幅・枚数・木目）と組で保持し、シグネチャが変わると無効化して最新のおすすめ規格を表示。家具モードは展開後パーツから作るため、外寸・板厚・テンプレート・組み方・棚枚数の変更もすべて対象。
+- パーツ名・IDの変更は配置結果に影響しないためリセットしない。
+- 寸法を変えて元に戻しても旧選択が復活しないよう、無効になった選択は `App.tsx` で即時破棄。
+- テスト `previewSelection.test.ts`（11件）：保持・寸法/枚数/木目/追加/削除/切り代変更でのリセット・名前変更では保持・家具入力7種の変更でリセット。ブラウザでも サブロク板を選択→幅801→おすすめ（300×1820）に戻る→幅800に戻しても旧選択は復活しない、を確認。
+
+#### 3. 公開向け基本整備
+- `index.html`：`<head>`/`<body>` を明示し、`meta description`、OGP（`og:title` / `og:description` / `og:type=website` / `og:locale=ja_JP`）、`theme-color`、`link rel=icon`（`public/favicon.svg`）を追加。ビルド後は `./favicon.svg` に解決されることを確認。
+- 免責注記：`src/components/Disclaimer.tsx`（文言は 02_design.md セクション6）を画面フッター（`footer.site-footer`、印刷時は非表示）と `PrintCutSheet` 末尾に表示。印刷時は黒文字・改ページ回避。
+- `public/_headers`：02_design.md セクション7の5ヘッダー（CSP含む、2スペースインデント）。`dist/` に同梱されることを確認。
+- **CSP 動作確認**：`_headers` を読み込んでヘッダーを付与する簡易静的サーバーで `dist/` を配信し、ブラウザで CSP 違反（コンソールエラー）ゼロ・レイアウト正常を確認。インライン `style` 属性は不使用、Vite の本番 HTML もインラインスクリプトなし。
+- `.gitignore` に `.claude/` を追記。
+
+#### 4. npm audit
+- **未確認**：作業環境に npm が無いため実行できなかった（npm 本体をネットから取得して実行することはしていない）。npm が使える環境または CI で `npm audit --audit-level=high` を実行すること。今回の削除で依存は 185→113 に減っており、監査対象は縮小している。
+
+#### 設計書（02_design.md）へ反映すべき変更点
+1. ディレクトリ構成に `src/state/previewSelection.ts`（＋テスト）と `src/components/Disclaimer.tsx` を追記。
+2. セクション6 比較バー：リセット条件は「板取り結果に影響する設計内容（切り代・パーツ寸法/枚数/木目）の変化」。パーツ名の変更ではリセットしない。
+3. セクション1／`index.css`：素のCSS冒頭に Preflight 相当のリセットを持つこと。
+4. セクション8 完了条件の「リリース前仕上げ完了」は、`npm ci` / `npm audit` の確認を除き完了。
+
+#### 未対応・申し送り
+- `npm ci` / `npm audit` は未確認（上記）。
+- 紙への印刷・スマホ実機は未確認（公開後の確認項目）。印刷用シートへの免責注記の表示はDOM上で確認済み。
+- OGP 画像（`og:image`）と `og:url` は公開URL・画像未定のため未設定。
+
+### 2026-12-08 | Antigravity → Claude Code（公開前仕上げ）
+- **目的**：v1.0 リリース前の最終仕上げ（依存最小化・公開メタ情報・免責注記・セキュリティヘッダー・比較バー挙動修正）
+- **参照ドキュメント**：`docs/02_design.md`（同期済み）、`docs/04_release_checklist.md`、`AGENTS.md`、`CLAUDE.md`
+- **Antigravity 確認済み事項**：
+  - `package-lock.json` のロック版と最新CVEを照合済み（`vite@6.4.6`, `vitest@3.2.7`, `rollup@4.70.0`, `esbuild@0.25.12`, `react@19.3.1` / `react-server-*` なし, `lucide-react@0.468.0`）。主要既知CVEはすべて修正済み／非該当。
+  - `src/` および `index.html` の静的危険パターン検索（`dangerouslySetInnerHTML`, `eval`, `innerHTML`, `target="_blank"`, inline `style=` 等）は検出ゼロ。
+- **依頼範囲**：タスクボード「Ready for Claude Code」の4項目を実施し、結果を本ファイルと `docs/04_release_checklist.md` に記録すること。
 
 ### 2026-12-08 | Claude Code：初版コードの分析・テスト拡充・改修
 **確認コマンド**：`npx tsc --noEmit` / `npm run build` / `npm test` すべて成功（7ファイル・343件）。
@@ -49,10 +91,10 @@
 #### 設計整合性チェック（02_design.md との差分）
 - 型・定数・ディレクトリ構成・家具3種の寸法式・ギロチン分割規則・16戦略の評価順・自動選択の優先順は、設計どおりに実装されていることを確認（パーツ寸法式・内寸・1段高さ式は全組合せで検証済み）。
 - 設計どおりでない／設計に無い点：
-  1. 500枚上限・自由入力モード共通の板厚欄・入力値の0.1 mm単位チェック・初心者向け説明（Codex追記）は設計書に未記載。
-  2. 定番規格の比較バーは `<details>` 内で既定は閉じている（設計は「おすすめ規格の横に一覧表示」）。UI判断として許容範囲だが要確認。
-  3. Tailwind は導入済みだが実際のスタイルは素のCSS（`index.css`）で記述。設計違反ではないが、設計書の「UI：Tailwind CSS」との認識合わせが必要。
-  4. 板材がどの規格にも入らない場合、従来は総面積順で先頭（=最小の板・未配置最多）を表示していた。→ 下記で修正。
+  1. 500枚上限・自由入力モード共通の板厚欄・入力値の0.1 mm単位チェック・初心者向け説明（Codex追記）は設計書に未記載。→ **2026-12-08 `02_design.md` に反映済み**
+  2. 定番規格の比較バーは `<details>` 内で既定は閉じている。→ **2026-12-08 折りたたみ維持＋設計変更時リセットとして `02_design.md` に反映済み**
+  3. Tailwind は導入済みだが素のCSS（`index.css`）で記述。→ **2026-12-08 素のCSS採用＆未使用Tailwind削除方針を `02_design.md` に反映済み**
+  4. 全規格配置不能時の先頭候補問題 → 修正済み・`02_design.md` 反映済み
 
 #### 発見した問題と修正
 | # | 問題 | 影響 | 修正 |
@@ -62,58 +104,12 @@
 | 3 | 全規格で配置不能な場合、候補先頭が「最小面積＝未配置最多」の規格 | 赤バナーに大量の未配置が出て誤誘導 | `autoSelect.ts`：比較関数 `compareCandidates` を公開し、未配置数の少ない順を第1キーに（配置可能=0なので既存の順序は不変） |
 | 4 | 家具の境界判定（`H <= (n+2)t+20` 等）が mm の浮動小数点比較 | 小数板厚で境界の可否が揺れる恐れ | `templates.ts`：0.1 mm 整数で比較。棚枚数が不正なときは高さエラーを重ねて出さない |
 | 5 | 家具モードで板厚範囲外のとき、App と deriveFurniture が同趣旨のエラーを2重表示 | UX | 入力チェックを `src/domain/validation.ts`（`collectPlanErrors`）へ移し、重複排除 |
-| 6 | 数値欄が `value || ""` のため **切り代0 mm・棚0枚が空欄表示**。空欄は黙って0扱い（切り代が空欄なら0 mmで計算が進む） | UX・誤計算の恐れ | `NumberField` に入力中文字列を保持し、0 は「0」と表示、空欄は NaN として入力エラーで停止 |
-| 7 | 保存データの検証が1項目でも不正なら**全状態を初期化** | 空欄（NaN→JSONでnull）でリロードすると全設計が消える | `src/state/persistence.ts`（React非依存）に `parseSavedState` を新設。項目単位で既定値へフォールバック、欠損パーツのみ除外、重複IDは振り直し、スキーマ外キーは破棄 |
-| 8 | パーツ追加が `crypto.randomUUID()` 直呼び | LAN 上の http（スマホ実機確認時など非セキュアコンテキスト）で「パーツを追加」が例外で停止 | `newPartId()` でフォールバック |
-
-ブラウザ（Vite dev）で、0の表示・空欄時のエラー停止・プリセットとの同期を確認済み。
-
-#### 追加したテスト（Vitest）
-- `src/domain/packing/invariants.testutil.ts`：結果を 0.1 mm 整数で検証する共通チェッカー（全インスタンスの配置/未配置の網羅、母材枠内、重なりなし＋隣接パーツ間の切り代、寸法一致、long/short-edge、rotated整合、**カット線の順次再生によるギロチン成立**（各カットがその時点の1矩形を端から端まで横断）と再生後の矩形＝パーツ＋端材、面積・カット数の集計整合）。チェッカー自体が違反を検出できることもテスト。
-- `guillotine.boundary.test.ts`：0 mm／最大10 mm切り代、「2枚＋切り代＝母材長」ちょうどと+0.1 mm、余りが切り代以下/超過時の端材、端ぴったりでカット0、小数mm、0.1 mm未満の丸め、木目（入力辺順・正方形・回転・母材縦横逆指定）、収まらないパーツの部分未配置と型、空入力、極小0.1 mm・母材同寸・10 m級母材・極細長パーツ、500枚の性能、乱数150ケースの不変条件＋面積下限＋決定性。
-- `autoSelect.test.ts`：配置可能>総面積>枚数>カット回数のタイブレーク、同面積で枚数の少ない規格（300×1820×1 vs 300×910×2）、候補のスコア順・推奨=最良の配置可能候補、全規格不可時の null と未配置数順、切り代変更での推奨変化、500枚×7規格の性能。
-- `templates.boundary.test.ts`：3種×2組み方×板厚7種（小数含む）×背板有無で「パーツから組み立て直した外寸が入力と一致」、棚0/8/不正、背板・棚枚数の無関係テンプレートでの無視、板厚・奥行・幅・高さの境界、NaN/Infinity、全板厚(0.1刻み)×全棚数で高さ境界・幅境界の判定。
-- `validation.test.ts`：500/501枚、切り代0〜10（0.05・負・NaN）、パーツ入力不正、自由入力モードの板厚、家具モードでの重複排除、カスタム規格。
-- `persistence.test.ts`：往復一致、壊れたJSON/非オブジェクト、セクション欠損、不正列挙値、NaN→null・文字列数値、パーツ欠損/null要素/木目不正、重複ID、余計なキー、randomUUID非対応環境。
-
-#### 設計書（02_design.md）へ反映すべき変更点
-1. **パーツ総枚数の上限 500 枚**（超過時は入力を保持したまま計算停止・エラー表示）。定数 `MAX_TOTAL_PARTS`（`src/domain/validation.ts`）。
-2. **自由パーツ入力モードにも板厚欄**（家具モードと共通の `furniture.thicknessMm` を使用、4〜50 mm）。依頼表に板厚を印字するため。
-3. **入力チェック仕様**：寸法・切り代・板厚・カスタム規格は 0.1 mm 単位の有限値、寸法は正、枚数は1以上の整数、空欄はエラー（0扱いしない）。配置不能または入力不備がある間は印刷ボタン無効。実装は `src/domain/validation.ts` の `collectPlanErrors`（ディレクトリ構成に追記）。
-4. **自動選択の並び順**：第1キーを「全配置可能優先」から「未配置数の少ない順」へ拡張（配置可能候補の順序は従来と同一）。比較関数 `compareCandidates` を公開。
-5. **パッキング内部の面積集計は 0.1mm² 整数**（設計原則2の補足）。
-6. **localStorage**：キー `itadori.v1`。復元は `src/state/persistence.ts` の `parseSavedState` で項目単位フォールバック（第7章「デフォルト状態へフォールバック」を「壊れたJSONは全体、不整合は項目単位」に更新）。ディレクトリ構成に `persistence.ts` を追記。
-7. **初心者向け説明**（外寸の入力例、組み方ごとの天板の違い、切り代の計算例、木目の向き・板取り図・歩留まりの折りたたみ説明）を第6章 UI に追記。
-8. 比較バーを折りたたみ表示にした点、スタイルを素のCSSで記述している点（Tailwind は未使用）を設計に合わせるか実装を寄せるか判断が必要。
-
-#### 未対応・申し送り
-- カスタム規格の上限サイズ・外寸の上限（幅・高さ）は設計に無く未制限（巨大値でも計算は整数安全域内で動作することはテスト済み）。
-- 比較バーで選んだ規格（`preview`）は設計変更後も保持される。推奨が変わっても選択が残る挙動を仕様とするか要確認。
-- モバイル実機・紙印刷での確認は未実施。
+| 6 | 数値欄が `value || ""` のため **切り代0 mm・棚0枚が空欄表示**。空欄は黙って0扱い | UX・誤計算の恐れ | `NumberField` に入力中文字列を保持し、0 は「0」と表示、空欄は NaN として入力エラーで停止 |
+| 7 | 保存データの検証が1項目でも不正なら**全状態を初期化** | 空欄リロードで全設計が消える | `src/state/persistence.ts` に `parseSavedState` を新設し項目単位フォールバック |
+| 8 | パーツ追加が `crypto.randomUUID()` 直呼び | LAN上 HTTP で例外停止 | `newPartId()` でフォールバック |
 
 ### 2026-12-08 | Codex → Claude Code・実機レビュー担当
-- Step 1〜3 の時点で20件のテストとビルドに成功してから UI に着手。家具3種・両組み方の展開、0.1 mm整数による16戦略のギロチン分割、定番7規格の比較を実装した。おすすめは候補中で全配置可能かつ総購入面積が最小の規格。
-- Step 4〜5 で家具・自由入力、正面図、規格別カット図、端材、店頭用明細、A4印刷、バージョン付きlocalStorage保存・復元を実装。破損した保存データは初期値に戻す。
-- 最終確認は Node.js 22.15.0 で `npx tsc --noEmit`、`npm run build`、`npm test` が成功（21件）。カット線を順番に再生し、切断後の全矩形がパーツと端材に一致するテストを含む。
-- Chromeで外寸変更、自由入力へのコピー・編集、再読み込み復元、手動カスタム規格、幅390pxでの横幅、印刷時の表示切替とA4 PDF生成を確認した。紙への出力・店頭での使用は実機レビュー項目。
+- Step 1〜5 実装完了（初版21テスト・ビルド・Chrome確認・初心者向け用語説明追加）。
 
 ### 2026-12-07 | Antigravity → Codex
-- **目的**：`itadori` MVP（v1.0）の新規開発（0→1実装）
-- **参照ドキュメント**：
-  - `projects/itadori/AGENTS.md`
-  - `projects/itadori/docs/01_concept.md`
-  - `projects/itadori/docs/02_design.md`
-  - `projects/itadori/docs/adr/ADR-0001-architecture-and-woodworking-defaults.md`
-- **依頼範囲**：`docs/02_design.md` セクション9の Step 1〜Step 5 を順に実装し、セクション8の完了条件をすべて満たすこと。
-- **注意点 / 制約**：
-  - `src/domain/` は React 非依存の純粋 TypeScript で実装し、内部計算の浮動小数点誤差を 0.1mm 単位整数化で防ぐこと。
-  - パッキングは必ず**ギロチンカット（パネルソーで直線切断可能）**を構造上保証すること。
-  - パーツの木目デフォルトは `'long-edge'`（長辺を母材の長辺＝X軸に合わせる）。
-  - 実装完了後、本ファイルのタスクボードとハンドオフログに結果・判断事項・設計との差分（あれば）を追記すること。
-
-### 2026-12-07 | Antigravity
-- **目的**：案件立ち上げおよび企画書初版の作成
-- **作成ファイル**：`docs/01_concept.md`, `docs/03_status.md`, `AGENTS.md`, `CLAUDE.md`
-
-### 2026-12-08 | Codex：初心者向けの用語説明
-- 外寸の入力例、選択した組み方による天板の違い、切り代の計算例を入力欄の近くに追加。木目の固定方向・板取り図・歩留まりは、その場で開ける説明を追加した。
+- 案件立ち上げ・企画書・ADR・設計書初版作成。

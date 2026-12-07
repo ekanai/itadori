@@ -1,6 +1,7 @@
 import type { PackingResult, PartSpec } from "../domain/types";
 import { PartsTable } from "./PartsEditor";
 import { SheetDiagramSvg } from "./SheetDiagramSvg";
+import { Disclaimer } from "./Disclaimer";
 export function PrintCutSheet({
   r,
   parts,
@@ -21,6 +22,7 @@ export function PrintCutSheet({
       {r.sheets.map((s) => (
         <SheetDiagramSvg key={s.sheetIndex} sheet={s} />
       ))}
+      <Disclaimer />
     </article>
   );
 }

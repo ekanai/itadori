@@ -5,6 +5,12 @@ import { packGuillotine } from "./domain/packing/guillotine";
 import { autoSelect } from "./domain/packing/autoSelect";
 import { STANDARD_STOCK_BOARDS, THICKNESSES } from "./domain/constants";
 import { collectPlanErrors } from "./domain/validation";
+import {
+  activePreviewId,
+  NO_PREVIEW,
+  planSignature,
+  selectPreview,
+} from "./state/previewSelection";
 import { Header } from "./components/Header";
 import { FurnitureForm } from "./components/FurnitureForm";
 import { FurniturePreviewSvg } from "./components/FurniturePreviewSvg";
@@ -14,16 +20,25 @@ import { CuttingSettingsPanel } from "./components/CuttingSettingsPanel";
 import { StockComparisonBar } from "./components/StockComparisonBar";
 import { CuttingLayoutView } from "./components/CuttingLayoutView";
 import { PrintCutSheet } from "./components/PrintCutSheet";
+import { Disclaimer } from "./components/Disclaimer";
 export default function App() {
   const { state, set, saved } = useItadoriState(),
     { furniture: f, config: c } = state;
-  const [preview, select] = useState(""),
+  const [previewSel, setPreviewSel] = useState(NO_PREVIEW),
     [showSheet, show] = useState(false);
   const furniture = state.mode === "furniture";
   const derived = useMemo(() => deriveFurniture(f), [f]);
   const parts = furniture ? derived.parts : state.parts;
   const errors = collectPlanErrors(state, parts, derived.errors);
   const ready = !errors.length && parts.length > 0;
+  // 設計内容が変わったら比較バーの一時プレビューを無効化し、最新のおすすめ規格を表示する
+  const signature = useMemo(
+    () => planSignature(parts, c.kerfMm),
+    [parts, c.kerfMm],
+  );
+  const preview = activePreviewId(previewSel, signature);
+  // 古い選択は破棄する（寸法を変えて元に戻した場合に旧選択が復活しないように）
+  if (previewSel.signature && !preview) setPreviewSel(NO_PREVIEW);
   const auto = useMemo(
     () =>
       ready && c.stockMode === "auto" ? autoSelect(parts, c.kerfMm) : null,
@@ -61,7 +76,7 @@ export default function App() {
           reset={() => {
             if (confirm("設計内容を初期化しますか？")) {
               set(initial);
-              select("");
+              setPreviewSel(NO_PREVIEW);
               show(false);
             }
           }}
@@ -155,7 +170,7 @@ export default function App() {
                     <StockComparisonBar
                       auto={auto}
                       selected={r.stock.id}
-                      change={select}
+                      change={(id) => setPreviewSel(selectPreview(id, signature))}
                     />
                   )}
                   <CuttingLayoutView r={r} />
@@ -172,6 +187,9 @@ export default function App() {
             </section>
           </div>
         </main>
+        <footer className="site-footer">
+          <Disclaimer />
+        </footer>
       </div>
       <div className="print-only">
         {sheet || <p>全パーツが配置できると依頼表を印刷できます。</p>}
