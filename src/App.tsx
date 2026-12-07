@@ -1,0 +1,181 @@
+import { useMemo, useState } from "react";
+import { initial, useItadoriState } from "./state/useItadoriState";
+import { deriveFurniture } from "./domain/furniture/templates";
+import { packGuillotine } from "./domain/packing/guillotine";
+import { autoSelect } from "./domain/packing/autoSelect";
+import { STANDARD_STOCK_BOARDS, THICKNESSES } from "./domain/constants";
+import { collectPlanErrors } from "./domain/validation";
+import { Header } from "./components/Header";
+import { FurnitureForm } from "./components/FurnitureForm";
+import { FurniturePreviewSvg } from "./components/FurniturePreviewSvg";
+import { PartsEditor, PartsTable } from "./components/PartsEditor";
+import { Preset } from "./components/Fields";
+import { CuttingSettingsPanel } from "./components/CuttingSettingsPanel";
+import { StockComparisonBar } from "./components/StockComparisonBar";
+import { CuttingLayoutView } from "./components/CuttingLayoutView";
+import { PrintCutSheet } from "./components/PrintCutSheet";
+export default function App() {
+  const { state, set, saved } = useItadoriState(),
+    { furniture: f, config: c } = state;
+  const [preview, select] = useState(""),
+    [showSheet, show] = useState(false);
+  const furniture = state.mode === "furniture";
+  const derived = useMemo(() => deriveFurniture(f), [f]);
+  const parts = furniture ? derived.parts : state.parts;
+  const errors = collectPlanErrors(state, parts, derived.errors);
+  const ready = !errors.length && parts.length > 0;
+  const auto = useMemo(
+    () =>
+      ready && c.stockMode === "auto" ? autoSelect(parts, c.kerfMm) : null,
+    [ready, c.stockMode, c.kerfMm, parts],
+  );
+  const manual = useMemo(() => {
+    if (!ready || c.stockMode !== "manual") return null;
+    const stock = STANDARD_STOCK_BOARDS.find(
+      (s) => s.id === c.selectedStockId,
+    ) ?? {
+      id: "custom",
+      category: "custom" as const,
+      label: c.customStockWidthMm + " × " + c.customStockLengthMm + " mm",
+      lengthMm: c.customStockLengthMm,
+      widthMm: c.customStockWidthMm,
+    };
+    return packGuillotine(parts, stock, c.kerfMm);
+  }, [ready, c, parts]);
+  const r =
+    manual ??
+    auto?.candidates.find((v) => v.stock.id === preview) ??
+    auto?.recommended ??
+    auto?.candidates[0];
+  const printable = !!r && !r.unplacedParts.length;
+  const sheet = printable && (
+    <PrintCutSheet r={r!} parts={parts} thickness={f.thicknessMm} />
+  );
+  return (
+    <>
+      <div className="workspace">
+        <Header
+          mode={state.mode}
+          change={(mode) => set({ ...state, mode })}
+          printable={printable}
+          reset={() => {
+            if (confirm("設計内容を初期化しますか？")) {
+              set(initial);
+              select("");
+              show(false);
+            }
+          }}
+        />
+        <main>
+          <div className="heading">
+            <div>
+              <h1>板取り設計室</h1>
+              <p>家具の寸法から、必要な板材とカット図を計算します。</p>
+            </div>
+            <small>
+              {saved ? "この端末に保存済み" : "端末への保存が利用できません"}
+            </small>
+          </div>
+          <div className="columns">
+            <aside>
+              <section>
+                {furniture ? (
+                  <>
+                    <FurnitureForm
+                      f={f}
+                      change={(v) =>
+                        set({ ...state, furniture: { ...f, ...v } })
+                      }
+                    />
+                    {!derived.errors.length && (
+                      <>
+                        <FurniturePreviewSvg
+                          f={f}
+                          d={derived.innerDimensions}
+                        />
+                        <PartsTable parts={parts} />
+                        <button
+                          onClick={() => {
+                            if (
+                              !state.parts.length ||
+                              confirm("自由入力のパーツ一覧を置き換えますか？")
+                            )
+                              set({
+                                ...state,
+                                parts: parts.map((p) => ({ ...p })),
+                                mode: "custom",
+                              });
+                          }}
+                        >
+                          このパーツを自由編集へコピー
+                        </button>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <PartsEditor
+                      parts={parts}
+                      change={(parts) => set({ ...state, parts })}
+                    />
+                    <Preset
+                      label="板厚 mm"
+                      value={f.thicknessMm}
+                      options={THICKNESSES}
+                      onChange={(thicknessMm) =>
+                        set({ ...state, furniture: { ...f, thicknessMm } })
+                      }
+                    />
+                  </>
+                )}
+              </section>
+              <CuttingSettingsPanel
+                c={c}
+                change={(v) => set({ ...state, config: { ...c, ...v } })}
+              />
+            </aside>
+            <section className="results">
+              <h2>板取り結果</h2>
+              {errors.map((e) => (
+                <p role="alert" key={e}>
+                  {e}
+                </p>
+              ))}
+              {!errors.length && !parts.length && (
+                <p>パーツを追加するとカット図が表示されます。</p>
+              )}
+              {auto && !auto.recommended && (
+                <p role="alert">
+                  全パーツが収まる定番規格がありません。手動指定でカスタム規格を入力してください。
+                </p>
+              )}
+              {r && (
+                <>
+                  {auto && (
+                    <StockComparisonBar
+                      auto={auto}
+                      selected={r.stock.id}
+                      change={select}
+                    />
+                  )}
+                  <CuttingLayoutView r={r} />
+                  {printable && (
+                    <button onClick={() => show(!showSheet)}>
+                      {showSheet
+                        ? "依頼表を閉じる"
+                        : "店頭提示用の依頼表を見る"}
+                    </button>
+                  )}
+                </>
+              )}
+              {showSheet && sheet}
+            </section>
+          </div>
+        </main>
+      </div>
+      <div className="print-only">
+        {sheet || <p>全パーツが配置できると依頼表を印刷できます。</p>}
+      </div>
+    </>
+  );
+}
