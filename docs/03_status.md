@@ -1,26 +1,23 @@
 # 03. 進捗・ハンドオフログ（Status & Handoff）
 
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
-- **現在フェーズ**：`公開前仕上げ完了・リリース作業待ち`
-- **次のアクション**：npm が使える環境で `npm ci` / `npm audit` を実行 → `main` 統合 → Cloudflare Pages / Vercel へ公開
+- **現在フェーズ**：`Launched（v1.0 本番公開完了）`
+- **公開URL**：`https://itadori-5uu.pages.dev`（Cloudflare Pages）
+- **次のアクション**：スマホ実機・印刷・Cloudflare Web Analytics 有効化を確認し、ユーザー反応を見ながら v1.1（1D角材カット対応等）や2案件目の企画へ進む
 
 ---
 
 ## タスクボード
 
-### Ready for Claude Code（公開前仕上げ・最終検証）
-- [x] 未使用パッケージ削除（`tailwindcss`, `postcss`, `autoprefixer` および `tailwind.config.js`, `postcss.config.js`）＋ `package-lock.json` 更新（npm 未使用で整合。下記ログ参照）
-- [x] 比較バーの一時プレビュー選択を、外寸・パーツ・切り代等の設計変更時に自動リセットする挙動へ修正（＋テスト追加）
-- [x] 公開向け仕上げ：`index.html` の `meta description` / OGP / `public/favicon.svg`、フッター＆印刷用カット依頼表への簡潔な免責注記、`public/_headers`（CSP等セキュリティヘッダー）、`.gitignore` への `.claude/` 追記
-- [x] `npx tsc --noEmit` / `npm run build` / `npm test` の全パス確認（354件）
-- [ ] `npm audit` および `npm ci` による lockfile 検証：**未確認**（作業環境に npm が無いため。下記ログ参照）
-
-### Ready for Release（人間・Antigravity）
-- [ ] GitHub リポジトリ作成 → `main` ブランチへマージ＆push
-- [ ] Cloudflare Pages または Vercel で公開・実機（スマホ含む）＆印刷確認
-- [ ] `docs/04_release_checklist.md` の残項目チェック完了＆ `PORTFOLIO.md` を `Launched` へ更新
+### Next / Backlog（運用・v1.1 候補）
+- [ ] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化し、本番URLで計測＆CSPエラーなしを確認
+- [ ] スマホ実機＆紙/PDF印刷の最終確認
+- [ ] `devDependencies` の `vitest` を `^5.1.2` へ更新（`tinypool` / `@vitest/mocker` 脆弱性解消）し、ビルドコマンドの `--omit=dev` を外す
+- [ ] （v1.1 候補）1D（角材・2×4 / 1×4）カット対応、家具テンプレート拡充、独自ドメイン設定
 
 ### Done
+- [x] Cloudflare Pages 本番デプロイ完了（`https://itadori-5uu.pages.dev`：`npm ci` / `npm audit --omit=dev --audit-level=high` / 全354テスト / `vite build` / `_headers` 適用すべて成功）（2026-12-08）
+- [x] Cloudflare Web Analytics 用 CSP 許可追加（`public/_headers`）（Antigravity, 2026-12-08）
 - [x] 公開前仕上げ（依存削除・プレビュー自動リセット・メタ情報/favicon・免責注記・セキュリティヘッダー・`.gitignore`）（Claude Code, 2026-12-08）
 - [x] `docs/02_design.md` の設計書同期＆最新セキュリティアドバイザリ照合・`docs/04_release_checklist.md` 作成（Antigravity, 2026-12-08）
 - [x] 静的プレビューによるユーザー実機確認（2026-12-08）
@@ -36,6 +33,16 @@
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-08 | Antigravity：Cloudflare Pages 本番リリース完了（v1.0）
+- **公開URL**：`https://itadori-5uu.pages.dev`（Deployment `3cc49af2-000e-46ac-8e6b-c3642a343b2e`）
+- **ビルド検証結果（Node 22.23.4 / npm 10.9.9）**：
+  - `npm clean-install` 成功（62 packages）
+  - `npm audit --omit=dev --audit-level=high` 成功（本番依存の脆弱性 0 件）
+  - `npm test`（Vitest）：**8ファイル・354件すべて成功**（1.74s）
+  - `npm run build`：`index.html` 1.22 kB / CSS 5.07 kB / JS 249.99 kB（gzip 79.48 kB）
+  - `public/_headers`：`Parsed 1 valid header rule.` を確認
+- **後続メモ**：初回ビルドの全依存監査で `devDependencies` の `vitest@3.2.7` 配下（`tinypool` / `@vitest/mocker`）に脆弱性 3 件を検出。本番成果物には非同梱のため `--omit=dev` で先行公開済み。次回の改修時に `vitest@^5.1.2` へ更新予定。
 
 ### 2026-12-08 | Claude Code：公開前仕上げ・最終検証
 **確認結果**：`tsc --noEmit` 成功／`tsc --noEmit && vite build` 成功（CSS 8.28→5.07 kB）／`vitest run` 8ファイル・354件成功。

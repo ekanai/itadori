@@ -14,16 +14,17 @@
   - `esbuild@0.25.12`：`CVE-2025-23087`（<=0.24.2）は修正済み。ビルド専用依存でありブラウザ成果物（`dist/`）には含まれない。
   - `react@19.3.1` / `react-dom@19.3.1`：`CVE-2025-55182`（React2Shell）は RSC / `react-server-dom-*` 利用時のみ対象。本アプリは純粋クライアントSPAかつ `react-server-*` 依存ゼロのため非該当を確認済み。
   - `lucide-react@0.468.0`：静的SVGアイコンライブラリ。既知の直接CVEなし。
-- [x] **未使用依存パッケージの削除**：未使用の `tailwindcss` / `postcss` / `autoprefixer` および関連設定ファイルを削除し、攻撃面・依存数を最小化（Claude Code 2026-12-08：lockfile 185→113エントリ。npm 不在のため npm 解決規則に沿ったスクリプトで整合。**`npm ci` での最終確認は未実施**）
-- [ ] **依存パッケージの自動監査（`npm audit`）**：ネットワーク利用可能環境（またはデプロイCI上）で実行し、High / Critical の未対処脆弱性がないことを確認（※オフライン制約で未実施の場合は理由を `03_status.md` に明記）
-  - **未確認（2026-12-08 Claude Code）**：作業環境に npm が未インストールのため実行不可。npm 導入後またはCIで `npm ci && npm audit --audit-level=high` を実行すること
+- [x] **未使用依存パッケージの削除**：未使用の `tailwindcss` / `postcss` / `autoprefixer` および関連設定ファイルを削除し、攻撃面・依存数を最小化（Claude Code 2026-12-08：lockfile 185→113エントリ。Cloudflare Pages ビルド上の `npm clean-install` で正常整合を確認済み）
+- [x] **依存パッケージの自動監査（`npm audit`）**：Cloudflare Pages ビルド上で検証済み（2026-12-08）
+  - 本番配信依存（`npm audit --omit=dev --audit-level=high`）：**脆弱性 0 件**
+  - `devDependencies`（`vitest@3.2.7` 配下 `tinypool <= 2.1.1` Critical 2件 / `@vitest/mocker` Moderate 1件）：本番成果物（`dist/`）には非同梱。後続タスクで `vitest@^5.1.2` へ更新予定（`03_status.md` 記録済み）
 - [x] **静的コードセキュリティ確認（Antigravity 2026-12-08 実施）**：
   - `src/` および `index.html` に対し `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `eval(`, `new Function`, `document.write`, `target="_blank"`, ハードコードURL を検索 → **検出ゼロ**
   - `localStorage` は `persistence.ts` で破損JSON・型不整合を項目単位フォールバックで安全処理済み
   - リポジトリ内に API キー・トークン・`.env`・個人情報なし
 - [x] **`.gitignore` 整備**：`.claude/` 等ローカルAI作業フォルダがコミットされないよう `.gitignore` に追記
-- [x] **HTTPセキュリティヘッダー**：`public/_headers`（CSP `script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; connect-src 'self' https://cloudflareinsights.com`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`）を配置し、デプロイ後にスタイル崩れ・Web Analytics 計測が正常であることを確認
-  - 2026-12-08 Claude Code：同ヘッダーを付与したローカル配信で CSP 違反ゼロ・スタイル正常を確認済み。**デプロイ後の実環境確認は未実施**
+- [x] **HTTPセキュリティヘッダー**：`public/_headers`（CSP `script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; connect-src 'self' https://cloudflareinsights.com`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`）を配置し、Cloudflare Pages デプロイ時に `Parsed 1 valid header rule.` で適用を確認済み
+  - 2026-12-08：ローカル検証で CSP 違反ゼロ確認済み。本番 URL での実機確認および Web Analytics 有効化後の再確認を残項目とする
 - [x] **認証・認可・課金**：`N/A`（MVPは完全フロントエンド完結・認証課金なし）
 
 ## 2. 法務・コンプライアンス・本業との境界
@@ -41,6 +42,6 @@
 
 ## 4. 運用・ドキュメント同期
 - [x] `docs/02_design.md` を実装の最終仕様＋仕上げ項目と同期済み
-- [ ] `claude/initial-review` ブランチを `main` に統合し、GitHub リポジトリへ push
-- [ ] Cloudflare Pages（または Vercel）へデプロイし、公開URLで最終動作確認後、`PORTFOLIO.md` と `docs/03_status.md` を `Launched` に更新
-- [ ] ロールバック手順確認（Cloudflare Pages / Vercel のデプロイ履歴から1クリックで前ビルドへロールバック可能）
+- [x] `claude/initial-review` ブランチを `main` に統合し、GitHub リポジトリへ push
+- [x] Cloudflare Pages へデプロイ完了（本番URL：`https://itadori-5uu.pages.dev`、`PORTFOLIO.md` と `docs/03_status.md` を `Launched` に更新済み）
+- [x] ロールバック手順確認（Cloudflare Pages の Deployments 履歴から1クリックまたは API で前ビルドへ即ロールバック可能）
