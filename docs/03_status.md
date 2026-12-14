@@ -1,9 +1,9 @@
 # 03. 進捗・ハンドオフログ（Status & Handoff）
 
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
-- **現在フェーズ**：`v1.1 Claude Codeレビュー・テスト拡充完了／vitest更新のみ未了（v1.0 本番稼働中）`
+- **現在フェーズ**：`v1.1 レビュー・テスト拡充・vitest 5 更新完了／公開待ち（v1.0 本番稼働中）`
 - **公開URL**：`https://itadori-5uu.pages.dev`（Cloudflare Pages）
-- **次のアクション**：npm が使える環境で `vitest@^5.1.2` 更新＋`npm ci` / `npm audit --audit-level=high` → Google フォームを公開に切替 → `main` マージ・push で自動公開
+- **次のアクション**：Google フォームを公開に切替 → `main` マージ・push で自動公開
 
 ---
 
@@ -17,7 +17,7 @@
   - `index.html` の `og:url` / `og:image`（`/ogp.png`）/ `twitter:card` 更新、`FEEDBACK_FORM_URL` 定数（今回のユーザー指示を優先して初期値は空文字）＋結果下・フッターの外部リンク導線（`rel="noopener noreferrer"`、空文字時は非表示）
 
 ### Ready for Claude Code（v1.1 負債解消・テスト拡充・検証待ち）
-- [ ] `vitest` を `^5.1.2` へ更新（`vite@6.4.6` 互換・全テスト＆ビルド確認）**← 2026-12-14 未実施：作業端末に npm が無いため（下記ログ参照）。npm がある環境で実施すること**
+- [x] `vitest` を `^5.1.2` へ更新（`vite@6.4.6` 互換・全テスト＆ビルド確認）（Claude Code, 2026-12-14）
 - [x] `shareUrl.ts` の異常系・UI DoS 境界値テスト拡充（4096/4097文字、50/51行、40/41文字名、不正UTF-8/Base64URL、XSS文字列、共有閲覧時の `localStorage` 非上書き検証）
 - [x] `FURNITURE_PRESETS` 全3種のエラー0件・定番規格配置可能テスト、外部リンク `rel="noopener noreferrer"`・CSP 無変更確認
 
@@ -32,6 +32,7 @@
 - [ ] （v2.0・人間承認必須）手書き絵・写真からの自動プロット（Pages Functions + Turnstile + Vision LLM + 月額上限）
 
 ### Done
+- [x] `vitest@5.1.2` 更新・`npm ci` / tsc / build / 全453テスト / `npm audit --audit-level=high` 0件（Claude Code, 2026-12-14、`feat/v1.1`）
 - [x] v1.1 レビュー・`FEEDBACK_FORM_URL` 設定・共有セッションの純粋関数化・境界値/セキュリティテスト74件追加（全453件成功）（Claude Code, 2026-12-14、`feat/v1.1`）
 - [x] v1.1 Codex担当実装・25件の単体テスト追加・全379件成功・共有閲覧の保存保護をブラウザ検証（Codex, 2026-12-14、`feat/v1.1`）
 - [x] v1.1 設計完了（`docs/02_design.md` セクション 6.5 追記・`public/ogp.png` 準備）（Antigravity, 2026-12-14）
@@ -56,6 +57,18 @@
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-14 | Claude Code：vitest 5 更新・npm 検証（前エントリの未確認事項を解消）
+- **実行環境**：ユーザー方針により **端末へ Node/npm をインストールしない**。Codex 同梱 Node v24.22.3 ＋ npm 12.2.3 本体（registry.npmjs.org の tarball を一時フォルダへ取得し、レジストリ公表の sha512 integrity と一致を確認）で実行。npm キャッシュも一時フォルダに向け、`~/.npm` 等は使用していない。
+- **更新**：`npm install -D vitest@^5.1.2` → `vitest@5.1.2`（`@vitest/mocker` を含め `vite@6.4.6` に dedupe。vitest 5.1.2 の peer は `vite ^6.4.0 || ^7 || ^8` で互換）。`package-lock.json` は npm が再生成（+120/−323 行、依存 45 パッケージ）。`package.json` は npm によりキーがアルファベット順に整列された以外は vitest の版のみ変更。
+- **確認結果**（すべて成功）：
+  - `npm ci`：44 パッケージ追加・lockfile と package.json の整合 OK（2026-12-08 の lockfile 手編集の未確認事項もこれで解消）
+  - `npx tsc --noEmit`：成功
+  - `npm run build`：成功（JS 254.06 kB・gzip 80.92 kB）
+  - `npm test`：13 ファイル・453 件成功（vitest 5.1.2、テストコードの修正不要）
+  - `npm audit --audit-level=high`（`--omit=dev` なし）：**0 vulnerabilities**（v1.0 時点の `vitest@3.2.7` 配下 3 件は解消）
+- **補足**：npm 12 は既定で install スクリプトを実行しない（`esbuild` の postinstall・`fsevents`）。`esbuild` は `@esbuild/darwin-arm64` のバイナリで動作し、ビルド・テストとも問題なし。Cloudflare Pages の npm 版で挙動が変わる可能性は低いが、初回デプロイのビルドログは確認すること。
+- **設計書へ反映すべき変更点**：セクション8 v1.1 完了条件の「`vitest@^5.1.2` 更新後、`npm audit --audit-level=high` 0 件」は充足。残る未チェック項目はフォーム公開後の本番確認（OGP・外部リンク・CSP 無変更での動作）。
 
 ### 2026-12-14 | Claude Code：v1.1 レビュー・負債解消・テスト拡充
 **確認コマンド**：`tsc --noEmit` 成功／`tsc --noEmit && vite build` 成功（JS 254.06 kB・gzip 80.92 kB）／`vitest run` 13ファイル・**453件成功**（379→453）。
