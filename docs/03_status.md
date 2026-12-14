@@ -32,6 +32,11 @@
 - [ ] （v2.0・人間承認必須）手書き絵・写真からの自動プロット（Pages Functions + Turnstile + Vision LLM + 月額上限）
 
 ### Done
+- [x] X（`@miuhiiz_work`）で初回告知ポスト公開（`https://x.com/miuhiiz_work/status/2132499532885975180`）（ユーザー, 2026-12-15）
+- [x] 副業・個人開発用 X アカウント開設＆設定完了（`https://x.com/miuhiiz_work`）（ユーザー, 2026-12-15）
+- [x] 初回開発記を Zenn で公開（`https://zenn.dev/miu_kanai/articles/8dbf17aa05d5f7`）（ユーザー, 2026-12-15）
+- [x] 初回開発記を Note で公開（`https://note.com/miuhiiz/n/nf92e39ed6acc`）（ユーザー, 2026-12-14）
+- [x] 定番DIYプリセットの選択表示（`matchingPresetId` / `aria-pressed`）修正＆全依存 `npm audit` 通過デプロイ（`858cb87` / `66a2e79e`、全466テスト）（2026-12-14）
 - [x] Cloudflare Pages ビルドコマンドの `--omit=dev` 撤廃（全依存 `npm audit --audit-level=high` へ復帰）＆ `docs/02_design.md` 最終同期（Antigravity, 2026-12-14）
 - [x] `vitest@5.1.2` 更新・`npm ci` / tsc / build / 全453テスト / `npm audit --audit-level=high` 0件（Claude Code, 2026-12-14、`feat/v1.1`）
 - [x] v1.1 レビュー・`FEEDBACK_FORM_URL` 設定・共有セッションの純粋関数化・境界値/セキュリティテスト74件追加（全453件成功）（Claude Code, 2026-12-14、`feat/v1.1`）
@@ -58,6 +63,13 @@
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-15 | Antigravity：全体ルール反映（Apple `container` 標準化・ブランチ整理・初回疎通確認）
+- **ルール反映**：`AGENTS.md` / `CLAUDE.md` を全体ルール（Apple `container` CLI 標準・作業開始時更新チェック・ブランチ/worktree 削除ルール）に合わせて更新。
+- **ブランチ整理**：`main` へマージ済みだったローカルブランチ `claude/initial-review`（`73f885e`）を `git branch -d` で削除。残ブランチは `main`（および `origin/main`）のみ、worktree はメインのみであることを確認。
+- **コンテナ初回疎通確認（成功）**：
+  - 実行環境：`container CLI version 1.7.1`（`status: running`・最新リリースと一致）＋ `node:22-slim`（**Node `v22.24.0`**［2026-12-09 セキュリティリリース適用済み］／`npm 10.9.9`）、名前付きボリューム `itadori-node-modules` 自動作成・分離、`--rm` 実行。
+  - 検証結果：`npm ci --ignore-scripts`（44 packages・1s）／`npx tsc --noEmit` 成功／`npm test` **13 ファイル・466 件成功**（548ms）／`npm run build` 成功（JS 254.22 kB・gzip 81.01 kB・622ms）／`npm audit --audit-level=high` **0 vulnerabilities**。
 
 ### 2026-12-14 | Claude Code：プリセットボタンの選択表示修正（v1.1.1）
 - **不具合**（ユーザー報告）：定番DIYプリセット（モニター台等）を押すと青枠が出るが、フォーカスが外れると選択表示が消える。原因はプリセットボタンに `aria-pressed` が無く、青枠はフォーカスリングだっただけのため（テンプレートボタンは `aria-pressed` で緑表示）。
