@@ -51,9 +51,11 @@ projects/itadori/
     ├── main.tsx
     ├── App.tsx
     ├── index.css                         # 画面用CSS（冒頭にPreflight相当リセット） + 印刷用 @media print スタイル
+    ├── security.test.ts                  # 【v1.1】外部リンクrel・XSS/iframe不在・CSP・OGP静的検証
     ├── domain/                           # 【React非依存・純粋TypeScript】
     │   ├── types.ts                      # 全ドメイン型定義
-    │   ├── constants.ts                  # ホームセンター定番規格・板厚・切り代プリセット
+    │   ├── constants.ts                  # ホームセンター定番規格・板厚・切り代・定番プリセット・フォームURL
+    │   ├── constants.test.ts             # 【v1.1】定番プリセット3種＆フォームURL検証
     │   ├── units.ts                      # 0.1mm整数変換・丸めヘルパー
     │   ├── validation.ts                 # 計画全体バリデーション（MAX_TOTAL_PARTS・0.1mm単位・重複排除）
     │   ├── validation.test.ts            # バリデーション単体テスト
@@ -73,9 +75,12 @@ projects/itadori/
     │   ├── persistence.test.ts           # 永続化・破損データ耐性テスト
     │   ├── previewSelection.ts           # 比較バーの一時プレビュー状態・設計シグネチャ判定
     │   ├── previewSelection.test.ts      # プレビュー自動リセット単体テスト
+    │   ├── session.ts                    # 【v1.1】共有閲覧判定・保存可否・#s=消去の純粋関数
+    │   ├── session.test.ts               # 【v1.1】共有セッション・localStorage非上書き単体テスト
     │   ├── shareUrl.ts                   # 【v1.1】設計シェアURL（#s=...）エンコード/デコード（React非依存）
-    │   ├── shareUrl.test.ts              # 【v1.1】シェアURL往復・4KB/50行/40字上限・破損耐性テスト
-    │   └── useItadoriState.ts            # React状態管理フック（共有URL一時閲覧・localStorage非上書き対応）
+    │   ├── shareUrl.test.ts              # 【v1.1】シェアURL往復・基本境界テスト
+    │   ├── shareUrl.security.test.ts     # 【v1.1】4KB/50行/40字・不正UTF-8/JSON・XSS・プロトタイプ汚染テスト
+    │   └── useItadoriState.ts            # React状態管理フック（session.ts経由で共有URL一時閲覧・非上書き対応）
     └── components/
         ├── Disclaimer.tsx                # DIY向け免責注記（フッター・印刷シート共用）
         ├── Fields.tsx                    # 数値入力（0表示・空欄NaNエラー扱い）等の共通フィールド
@@ -340,10 +345,12 @@ export interface AutoSelectResult {
   - デコード・JSON パース失敗時は `null`。
   - **UI DoS 防御上限**：`parts` が **`MAX_SHARE_PARTS_ROWS = 50` 行** を超える場合は途中で切らず安全のため `null`（無効扱い）とする。各パーツ `name` は **`MAX_PART_NAME_LENGTH = 40` 文字** に切り詰める。
   - 値検証は `persistence.ts` のホワイトリスト復元ロジックを再利用し、React 標準描画（XSS 防止）で扱う。
-- **`localStorage` 非上書き保護**：
+- **`localStorage` 非上書き保護（`src/state/session.ts`）**：
+  - 共有閲覧判定・保存可否・編集時移行・`#s=` 消去は React 非依存の純粋関数 `session.ts` に切り出し、`useItadoriState` がそれを呼び出す。
   - 起動時に有効な `#s=...` がある場合は一時閲覧状態（`isSharedView = true`）で表示し、**訪問者自身の `localStorage`（`itadori.v1`）を上書きしない**。
   - 共有閲覧中は画面上部に案内バナー＋「自分の設計に戻る」ボタンを表示する。
   - ユーザーが編集操作を行った時点で `isSharedView = false` とし、`localStorage` へ保存開始＋`history.replaceState` で `#s=...` をクリアする。
+  - ※補足：UUID形式のパーツIDでは約22行で4096文字上限に先に到達する（安全側で動作）。ID短縮による実質行数拡張は v1.1.1 以降で検討。
 - **コピー導線**：`CuttingLayoutView` 下（「店頭提示用の依頼表を見る」横）に「設計URLをコピー」ボタンを配置（エラー時・4KB超過時は無効または案内表示）。
 
 ### ③ 3 問フィードバック外部リンク導線
@@ -373,8 +380,8 @@ export interface AutoSelectResult {
 - [x] 3種の家具テンプレート・2Dギロチンカット不変条件・自動選択・永続化耐性・比較バー自動リセットがテストで検証されている
 - [x] ブラウザ上でリアルタイム再計算・リロード復元・印刷プレビュー・厳格CSP（違反ゼロ）が動作する
 - [x] v1.0 リリース完了（`https://itadori-5uu.pages.dev`）
-- [ ] **v1.1 完了条件**：
-  - `vitest@^5.1.2` 更新後、`npm audit --audit-level=high`（`--omit=dev` なし）が脆弱性 0 件でパスする
-  - 定番プリセット 3 種すべてがエラー 0 件かつ定番規格に配置可能であることをテストで検証済み
-  - `shareUrl.ts` の往復一致・4KB/50行/40字上限・破損URL耐性・共有閲覧時の `localStorage` 非上書きがテストで検証済み
-  - `public/ogp.png`・`og:image`・`twitter:card`・外部フィードバックリンク（`rel="noopener noreferrer"`）が反映され、`public/_headers` の CSP 無変更で動作する
+- [x] **v1.1 完了条件（2026-12-14 達成）**：
+  - `vitest@^5.1.2` 更新後、`npm audit --audit-level=high`（`--omit=dev` なし）が脆弱性 0 件でパスする（Cloudflare Pages ビルドコマンドも `--omit=dev` 撤廃済み）
+  - 定番プリセット 3 種すべてがエラー 0 件かつ定番規格に配置可能であることをテストで検証済み（全453テストパス）
+  - `shareUrl.ts` / `session.ts` の往復一致・4KB/50行/40字上限・破損URL耐性・XSS・共有閲覧時の `localStorage` 非上書きがテストで検証済み
+  - `public/ogp.png`・`og:image`・`twitter:card`・外部フィードバックリンク（`rel="noopener noreferrer"`）が反映され、`public/_headers` の CSP 無変更で本番デプロイ済み

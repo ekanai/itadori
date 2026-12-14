@@ -21,17 +21,18 @@
 - [x] `shareUrl.ts` の異常系・UI DoS 境界値テスト拡充（4096/4097文字、50/51行、40/41文字名、不正UTF-8/Base64URL、XSS文字列、共有閲覧時の `localStorage` 非上書き検証）
 - [x] `FURNITURE_PRESETS` 全3種のエラー0件・定番規格配置可能テスト、外部リンク `rel="noopener noreferrer"`・CSP 無変更確認
 
-### Ready for User（並行・公開時チェック）
-- [ ] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化
+### Ready for User（公開時チェック）
+- [x] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化（2026-12-14 Cloudflare API で `web_analytics_tag` 有効化を確認済み）
 - [x] **【v1.1 公開直前に必須】** Google フォームを「非公開」→「公開（回答受付 ON）」へ切替え（ユーザー, 2026-12-14。未ログインで HTTP 200 を確認）（作成済み：`docs/02_design.md` セクション 6.5 ③）
-- [x] `FEEDBACK_FORM_URL` に設計書6.5③のURLを設定済み（Claude Code, 2026-12-14）。**フォームが非公開のままだと導線が「アクセス不可」ページになるため、main マージ前に必ず公開へ切替えること**
+- [x] `FEEDBACK_FORM_URL` に設計書6.5③のURLを設定済み（Claude Code, 2026-12-14）
 
 ### Backlog（v1.1.1 / v1.2 / v2.0）
-- [ ] （v1.1.1）板取り図 PNG 保存
+- [ ] （v1.1.1）板取り図 PNG 保存、共有URLのパーツID短縮（実質行数の拡張）
 - [ ] （v1.2）要望上位機能（2Dマス目ビルダー / 1D角材 2×4対応）
 - [ ] （v2.0・人間承認必須）手書き絵・写真からの自動プロット（Pages Functions + Turnstile + Vision LLM + 月額上限）
 
 ### Done
+- [x] Cloudflare Pages ビルドコマンドの `--omit=dev` 撤廃（全依存 `npm audit --audit-level=high` へ復帰）＆ `docs/02_design.md` 最終同期（Antigravity, 2026-12-14）
 - [x] `vitest@5.1.2` 更新・`npm ci` / tsc / build / 全453テスト / `npm audit --audit-level=high` 0件（Claude Code, 2026-12-14、`feat/v1.1`）
 - [x] v1.1 レビュー・`FEEDBACK_FORM_URL` 設定・共有セッションの純粋関数化・境界値/セキュリティテスト74件追加（全453件成功）（Claude Code, 2026-12-14、`feat/v1.1`）
 - [x] v1.1 Codex担当実装・25件の単体テスト追加・全379件成功・共有閲覧の保存保護をブラウザ検証（Codex, 2026-12-14、`feat/v1.1`）
