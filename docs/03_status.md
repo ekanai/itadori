@@ -1,9 +1,9 @@
 # 03. 進捗・ハンドオフログ（Status & Handoff）
 
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
-- **現在フェーズ**：`v1.1 本番公開完了（2026-12-14）・フィードバック受付中`
+- **現在フェーズ**：`v1.1.2 本番公開完了（2026-12-15）・フィードバック受付中`
 - **公開URL**：`https://itadori-5uu.pages.dev`（Cloudflare Pages）
-- **次のアクション**：作業ブランチ `fix/preset-ui-clarity`（v1.1.2 プリセット × 基本の形 UI 改善）の本番 `main` マージ承認 → マージ＆ブランチ削除・デプロイ確認
+- **次のアクション**：フィードバック・Web Analytics の推移を見て v1.1.1 / v1.2 の優先度を決める
 
 ---
 
@@ -21,9 +21,6 @@
 - [x] `shareUrl.ts` の異常系・UI DoS 境界値テスト拡充（4096/4097文字、50/51行、40/41文字名、不正UTF-8/Base64URL、XSS文字列、共有閲覧時の `localStorage` 非上書き検証）
 - [x] `FURNITURE_PRESETS` 全3種のエラー0件・定番規格配置可能テスト、外部リンク `rel="noopener noreferrer"`・CSP 無変更確認
 
-### Ready for User（人間ゲート・承認待ち）
-- [ ] **v1.1.2（`fix/preset-ui-clarity`）の本番 `main` マージ＆デプロイ承認**：Plan A 実装・全484テスト・コンテナ監査・実ブラウザ（PC / 375px）確認済み。承認後に `main` へマージし、作業ブランチを削除する
-
 ### Ready for User（公開時チェック・完了）
 - [x] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化（2026-12-14 Cloudflare API で `web_analytics_tag` 有効化を確認済み）
 - [x] **【v1.1 公開直前に必須】** Google フォームを「非公開」→「公開（回答受付 ON）」へ切替え（ユーザー, 2026-12-14。未ログインで HTTP 200 を確認）（作成済み：`docs/02_design.md` セクション 6.5 ③）
@@ -35,6 +32,7 @@
 - [ ] （v2.0・人間承認必須）手書き絵・写真からの自動プロット（Pages Functions + Turnstile + Vision LLM + 月額上限）
 
 ### Done
+- [x] v1.1.2 定番DIY見本と基本の形の UI 分離・3状態フィードバック実装＆本番公開（`cb72bc3`、全484テスト、`npm audit` 0件、`fix/preset-ui-clarity` 削除済み）（2026-12-15）
 - [x] X（`@miuhiiz_work`）で初回告知ポスト公開（`https://x.com/miuhiiz_work/status/2132499532885975180`）（ユーザー, 2026-12-15）
 - [x] 副業・個人開発用 X アカウント開設＆設定完了（`https://x.com/miuhiiz_work`）（ユーザー, 2026-12-15）
 - [x] 初回開発記を Zenn で公開（`https://zenn.dev/miu_kanai/articles/8dbf17aa05d5f7`）（ユーザー, 2026-12-15）
@@ -79,7 +77,7 @@
 - **実ブラウザ検証**（`http://localhost:5173`、コンソールエラー 0 件）：
   - PC（1280×800）：上段 `aria-pressed` 不在・下段「基本の形」のみ緑トグル、モニター台選択→オープンシェルフ変更で「『モニター台』をベースに調整中」＋「見本に戻す」遷移、「見本に戻す」でモニター台（コの字ラック 600×100×220）へ復帰を確認。
   - モバイル（375×812）：横スクロール溢れなし、全 `.preset-chip` 高さ実測 `44.24 px`（36px以上）。
-- **次工程**：人間承認後に `main` マージ・push・作業ブランチ `fix/preset-ui-clarity` 削除。
+- **マージ＆ブランチ削除（2026-12-15）**：人間承認を受け `fix/preset-ui-clarity`（`cb72bc3`）を `main` へ fast-forward マージし、`git branch -d fix/preset-ui-clarity` で削除完了（残ブランチは `main` / `origin/main` のみ、リモート作業ブランチなし）。`origin/main` へ push して本番デプロイ。
 
 ### 2026-12-15 | Antigravity + 6ロール仮想チーム：改善会議 Cycle 2（定番DIYプリセット × 基本の形 UI改善）
 - **背景**：ユーザー実機報告「モニター台を選択 → コの字ラックが選択される → オープンシェルフを選択 → モニター台の選択が解除される（定番 × 基本の形の掛け合わせに見えてバグっぽい）」。
