@@ -1,5 +1,5 @@
 import type { FurnitureInput } from "../domain/types";
-import { FURNITURE_PRESETS, THICKNESSES } from "../domain/constants";
+import { FURNITURE_PRESETS, matchingPresetId, THICKNESSES } from "../domain/constants";
 import { NumberField, Preset } from "./Fields";
 export const templates = {
   "open-shelf": "オープンシェルフ",
@@ -13,6 +13,7 @@ export function FurnitureForm({
   f: FurnitureInput;
   change: (v: Partial<FurnitureInput>) => void;
 }) {
+  const presetId = matchingPresetId(f);
   return (
     <>
       <h2>家具の設計</h2>
@@ -20,7 +21,11 @@ export function FurnitureForm({
         <legend>定番DIYを読み込む</legend>
         <div className="choices">
           {FURNITURE_PRESETS.map((preset) => (
-            <button key={preset.id} onClick={() => change({ ...preset.furniture })}>
+            <button
+              key={preset.id}
+              aria-pressed={preset.id === presetId}
+              onClick={() => change({ ...preset.furniture })}
+            >
               {preset.label}
             </button>
           ))}

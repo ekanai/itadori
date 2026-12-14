@@ -69,6 +69,16 @@ export const FURNITURE_PRESETS: {
   },
 ];
 
+/**
+ * 現在の家具入力と全項目が一致するプリセットのID（なければ null）。
+ * 読込後に寸法などを1つでも変えると、選択表示は外れる。
+ */
+export function matchingPresetId(f: FurnitureInput): string | null {
+  const keys = Object.keys(DEFAULT_FURNITURE) as (keyof FurnitureInput)[];
+  const preset = FURNITURE_PRESETS.find((p) => keys.every((k) => p.furniture[k] === f[k]));
+  return preset ? preset.id : null;
+}
+
 // 匿名3問フィードバック（Google フォーム、02_design.md 6.5③）。
 // 空文字にすると結果下・フッターの導線を表示しない（安全分岐は App.tsx の FeedbackLink）。
 export const FEEDBACK_FORM_URL: string =

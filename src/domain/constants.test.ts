@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEEDBACK_FORM_URL, FURNITURE_PRESETS, KERFS, STANDARD_STOCK_BOARDS } from "./constants";
+import { DEFAULT_FURNITURE, FEEDBACK_FORM_URL, FURNITURE_PRESETS, KERFS, matchingPresetId, STANDARD_STOCK_BOARDS } from "./constants";
 import { packGuillotine } from "./packing/guillotine";
 import { deriveFurniture } from "./furniture/templates";
 import { autoSelect } from "./packing/autoSelect";
@@ -57,5 +57,28 @@ describe("FEEDBACK_FORM_URL", () => {
     expect(url.protocol).toBe("https:");
     expect(url.hostname).toBe("docs.google.com");
     expect(url.pathname).toBe("/forms/d/e/1FAIpQLSclSNskHCAfAub9gN3-nwh02KXFg2ne0QSg8oWn-6bOPUsvNg/viewform");
+  });
+});
+
+describe("matchingPresetId（プリセットの選択表示）", () => {
+  it.each(FURNITURE_PRESETS)("$label を読み込んだ直後はそのプリセットが選択中", ({ id, furniture }) => {
+    expect(matchingPresetId({ ...furniture })).toBe(id);
+  });
+
+  it("既定の設計はどのプリセットにも一致しない", () => {
+    expect(matchingPresetId(DEFAULT_FURNITURE)).toBeNull();
+  });
+
+  it.each([
+    ["widthMm", 601], ["heightMm", 101], ["depthMm", 221], ["thicknessMm", 15],
+    ["shelfCount", 1], ["hasBackPanel", true], ["joinery", "side-through"], ["templateId", "simple-box"],
+  ] as const)("読込後に %s を変えると選択が外れる", (key, value) => {
+    const monitor = FURNITURE_PRESETS[0].furniture;
+    expect(matchingPresetId({ ...monitor, [key]: value })).toBeNull();
+  });
+
+  it("全項目が一致すれば手入力でも選択表示になる", () => {
+    const { furniture } = FURNITURE_PRESETS[1];
+    expect(matchingPresetId({ ...DEFAULT_FURNITURE, ...furniture })).toBe("a4-bookshelf");
   });
 });
