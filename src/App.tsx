@@ -3,8 +3,9 @@ import { initial, useItadoriState } from "./state/useItadoriState";
 import { deriveFurniture } from "./domain/furniture/templates";
 import { packGuillotine } from "./domain/packing/guillotine";
 import { autoSelect } from "./domain/packing/autoSelect";
-import { STANDARD_STOCK_BOARDS, THICKNESSES } from "./domain/constants";
+import { FEEDBACK_FORM_URL, STANDARD_STOCK_BOARDS, THICKNESSES } from "./domain/constants";
 import { collectPlanErrors } from "./domain/validation";
+import { encodeShareHash } from "./state/shareUrl";
 import {
   activePreviewId,
   NO_PREVIEW,
@@ -22,10 +23,16 @@ import { CuttingLayoutView } from "./components/CuttingLayoutView";
 import { PrintCutSheet } from "./components/PrintCutSheet";
 import { Disclaimer } from "./components/Disclaimer";
 export default function App() {
-  const { state, set, saved } = useItadoriState(),
+  const { state, set, saved, isSharedView, returnToOwnDesign } = useItadoriState(),
     { furniture: f, config: c } = state;
   const [previewSel, setPreviewSel] = useState(NO_PREVIEW),
     [showSheet, show] = useState(false);
+  const shareHash = useMemo(() => encodeShareHash(state), [state]);
+  const [copyStatus, setCopyStatus] = useState<{
+    hash: string;
+    message: string;
+    fallbackUrl?: string;
+  } | null>(null);
   const furniture = state.mode === "furniture";
   const derived = useMemo(() => deriveFurniture(f), [f]);
   const parts = furniture ? derived.parts : state.parts;
@@ -66,12 +73,29 @@ export default function App() {
   const sheet = printable && (
     <PrintCutSheet r={r!} parts={parts} thickness={f.thicknessMm} />
   );
+  async function copyShareUrl() {
+    if (!shareHash || !printable) return;
+    const url = window.location.origin + window.location.pathname + shareHash;
+    setCopyStatus(null);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus({ hash: shareHash, message: "設計URLをコピーしました。" });
+    } catch {
+      setCopyStatus({
+        hash: shareHash,
+        message: "コピーできませんでした。以下のURLを選択してコピーしてください。",
+        fallbackUrl: url,
+      });
+    }
+  }
   return (
     <>
       <div className="workspace">
         <Header
           mode={state.mode}
-          change={(mode) => set({ ...state, mode })}
+          change={(mode) => {
+            if (mode !== state.mode) set({ ...state, mode });
+          }}
           printable={printable}
           reset={() => {
             if (confirm("設計内容を初期化しますか？")) {
@@ -82,13 +106,26 @@ export default function App() {
           }}
         />
         <main>
+          {isSharedView && (
+            <div className="shared-banner" role="status">
+              <p>共有された設計を閲覧中です。自分の設計は保存されたままです。編集すると、この設計を端末に保存します。</p>
+              <button onClick={() => {
+                returnToOwnDesign();
+                setPreviewSel(NO_PREVIEW);
+                show(false);
+                setCopyStatus(null);
+              }}>自分の設計に戻る</button>
+            </div>
+          )}
           <div className="heading">
             <div>
               <h1>板取り設計室</h1>
               <p>家具の寸法から、必要な板材とカット図を計算します。</p>
             </div>
             <small>
-              {saved ? "この端末に保存済み" : "端末への保存が利用できません"}
+              {isSharedView
+                ? "共有された設計を一時閲覧中"
+                : saved ? "この端末に保存済み" : "端末への保存が利用できません"}
             </small>
           </div>
           <div className="columns">
@@ -174,12 +211,30 @@ export default function App() {
                     />
                   )}
                   <CuttingLayoutView r={r} />
-                  {printable && (
-                    <button onClick={() => show(!showSheet)}>
-                      {showSheet
-                        ? "依頼表を閉じる"
-                        : "店頭提示用の依頼表を見る"}
-                    </button>
+                </>
+              )}
+              <div className="result-actions">
+                {printable && (
+                  <button onClick={() => show(!showSheet)}>
+                    {showSheet ? "依頼表を閉じる" : "店頭提示用の依頼表を見る"}
+                  </button>
+                )}
+                <button disabled={!printable || !shareHash} onClick={copyShareUrl}>
+                  設計URLをコピー
+                </button>
+                <FeedbackLink />
+              </div>
+              {!shareHash && (
+                <p className="hint">共有できる設計はパーツ50行・URLハッシュ4096文字までです。パーツ行数や名前の長さを減らしてください。</p>
+              )}
+              {copyStatus && copyStatus.hash === shareHash && (
+                <>
+                  <p className="hint" role="status">{copyStatus.message}</p>
+                  {copyStatus.fallbackUrl && (
+                    <label>
+                      共有用URL
+                      <input readOnly value={copyStatus.fallbackUrl} onFocus={(e) => e.currentTarget.select()} />
+                    </label>
                   )}
                 </>
               )}
@@ -188,6 +243,7 @@ export default function App() {
           </div>
         </main>
         <footer className="site-footer">
+          <FeedbackLink />
           <Disclaimer />
         </footer>
       </div>
@@ -196,4 +252,12 @@ export default function App() {
       </div>
     </>
   );
+}
+
+function FeedbackLink() {
+  return FEEDBACK_FORM_URL ? (
+    <a className="feedback-link" href={FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer">
+      使ってみた感想を送る（匿名・3問）
+    </a>
+  ) : null;
 }

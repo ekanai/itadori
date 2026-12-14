@@ -27,3 +27,47 @@ export const DEFAULT_FURNITURE: FurnitureInput = {
   hasBackPanel: false,
   joinery: "top-over",
 };
+
+export const FURNITURE_PRESETS: {
+  id: string;
+  label: string;
+  furniture: FurnitureInput;
+}[] = [
+  {
+    id: "monitor-stand",
+    label: "モニター台",
+    furniture: {
+      ...DEFAULT_FURNITURE,
+      templateId: "u-rack",
+      widthMm: 600,
+      heightMm: 100,
+      depthMm: 220,
+      shelfCount: 0,
+    },
+  },
+  {
+    id: "a4-bookshelf",
+    label: "A4本棚 3段",
+    furniture: {
+      ...DEFAULT_FURNITURE,
+      widthMm: 600,
+      heightMm: 1050,
+      depthMm: 280,
+      shelfCount: 2,
+    },
+  },
+  {
+    id: "entryway-rack",
+    label: "玄関ラック 2段",
+    furniture: {
+      ...DEFAULT_FURNITURE,
+      widthMm: 700,
+      heightMm: 450,
+      depthMm: 280,
+      shelfCount: 1,
+    },
+  },
+];
+
+// フォームの公開後にURLを設定する。空文字の間は導線を表示しない。
+export const FEEDBACK_FORM_URL: string = "";

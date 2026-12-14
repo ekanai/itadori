@@ -1,20 +1,20 @@
 # 03. 進捗・ハンドオフログ（Status & Handoff）
 
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
-- **現在フェーズ**：`v1.1 設計完了・実装待ち（v1.0 本番稼働中）`
+- **現在フェーズ**：`v1.1 Codex実装完了・レビュー待ち（v1.0 本番稼働中）`
 - **公開URL**：`https://itadori-5uu.pages.dev`（Cloudflare Pages）
-- **次のアクション**：Codex で v1.1 機能実装 → Claude Code で `vitest@^5.1.2` 更新＆異常系・セキュリティテスト拡充 → `main` push で自動公開
+- **次のアクション**：`feat/v1.1` を Claude Code でレビュー・`vitest@^5.1.2` 更新＆異常系・セキュリティテスト拡充 → フォーム公開・URL設定 → `main` マージ・push で自動公開
 
 ---
 
 ## タスクボード
 
 ### Ready for Codex（v1.1 新規実装待ち）
-- [ ] `docs/02_design.md` セクション 6.5 に基づく v1.1 実装（作業ブランチ `feat/v1.1` 推奨）：
+- [x] `docs/02_design.md` セクション 6.5 に基づく v1.1 実装（作業ブランチ `feat/v1.1`、Codex, 2026-12-14）：
   - `FURNITURE_PRESETS`（モニター台・A4本棚・玄関ラック）定義＆ `FurnitureForm` への1タップ読込 UI
   - `src/state/shareUrl.ts`（`#s=...` エンコード/デコード、4KB/50行/40字上限、`parseSavedState` 検証流用）＋ `shareUrl.test.ts`
   - `useItadoriState.ts` / `App.tsx`：共有URL一時閲覧（`localStorage` 非上書き＋「自分の設計に戻る」バナー＋編集時保存移行）＆「設計URLをコピー」ボタン
-  - `index.html` の `og:url` / `og:image`（`/ogp.png`）/ `twitter:card` 更新、`FEEDBACK_FORM_URL` 定数（`docs/02_design.md` セクション 6.5 ③ の URL を設定）＋結果下・フッターの外部リンク導線（`rel="noopener noreferrer"`、空文字時は非表示）
+  - `index.html` の `og:url` / `og:image`（`/ogp.png`）/ `twitter:card` 更新、`FEEDBACK_FORM_URL` 定数（今回のユーザー指示を優先して初期値は空文字）＋結果下・フッターの外部リンク導線（`rel="noopener noreferrer"`、空文字時は非表示）
 
 ### Ready for Claude Code（v1.1 負債解消・テスト拡充・検証待ち）
 - [ ] `vitest` を `^5.1.2` へ更新（`vite@6.4.6` 互換・全テスト＆ビルド確認）
@@ -24,6 +24,7 @@
 ### Ready for User（並行・公開時チェック）
 - [ ] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化
 - [ ] **【v1.1 公開直前に必須】** Google フォームを「非公開」→「公開（回答受付 ON）」へ切替え（作成済み：`docs/02_design.md` セクション 6.5 ③）
+- [ ] フォーム公開後、`FEEDBACK_FORM_URL` に公開URLを設定して結果下・フッターの導線を有効化
 
 ### Backlog（v1.1.1 / v1.2 / v2.0）
 - [ ] （v1.1.1）板取り図 PNG 保存
@@ -31,6 +32,7 @@
 - [ ] （v2.0・人間承認必須）手書き絵・写真からの自動プロット（Pages Functions + Turnstile + Vision LLM + 月額上限）
 
 ### Done
+- [x] v1.1 Codex担当実装・25件の単体テスト追加・全379件成功・共有閲覧の保存保護をブラウザ検証（Codex, 2026-12-14、`feat/v1.1`）
 - [x] v1.1 設計完了（`docs/02_design.md` セクション 6.5 追記・`public/ogp.png` 準備）（Antigravity, 2026-12-14）
 - [x] 6ロール仮想チームによる改善会議 Cycle 1 完了（`docs/05_improvement_cycle_01.md` 作成）（Antigravity + 6ロール, 2026-12-14）
 - [x] Cloudflare Pages 本番デプロイ完了（`https://itadori-5uu.pages.dev`：`npm ci` / `npm audit --omit=dev --audit-level=high` / 全354テスト / `vite build` / `_headers` 適用すべて成功）（2026-12-08）
@@ -46,10 +48,30 @@
 
 ## 設計ドリフト / 要確認メモ
 - 2026-12-08 時点の設計ドリフトはすべて `docs/02_design.md` へ反映済み。
+- 2026-12-14：セクション6.5③のフォームURL設定に対し、今回のユーザー指示「初期値 \"\"」を優先し `FEEDBACK_FORM_URL = ""` とした。公開時のURL設定が必要。その他のデータモデル・計算アルゴリズムの変更はなし。
 
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-14 | Codex → Claude Code（v1.1 新規実装完了）
+- **ブランチ**：クリーンな `main` から `feat/v1.1` を作成。Codex担当タスクを完了。
+- **実装**：
+  - 定番プリセット3種を全 `FurnitureInput` 項目つきで定義し、家具フォーム上部のボタンで一括読込。
+  - React・DOM非依存の `shareUrl.ts` を追加。UTF-8 / Base64URL、ハッシュ4096文字・パーツ50行の上限を送受信で強制。不正行の除去前に行数を検証し、超過は `null`。名前はUnicodeコードポイントで40文字に切り詰め（絵文字を分断しない）。`parseSavedState` のホワイトリスト・項目別フォールバック・重複ID再採番を再利用。
+  - 起動時の有効な共有ハッシュを一時閲覧し、その間は保存effectを抑止。バナーから自分の保存設計に復帰。各編集操作はフックの共通setterを通り、保存開始と `history.replaceState` によるハッシュ解除を行う。規格プレビュー・依頼表表示・URLコピーは閲覧状態を維持。
+  - 結果下にコピー操作・上限案内を追加。クリップボード利用失敗時は選択可能なURLを表示して手動コピーに対応。
+  - OGP・Twitter Cardを配置済み1200×630画像へ設定。フィードバックリンクは結果下・フッターで共通描画し、URL設定時のみ `target="_blank" rel="noopener noreferrer"` で表示。
+- **検証結果**：
+  - `npx tsc --noEmit` / `npm run build` / `npm test` 全成功。Vitest **10ファイル・379件**（既存354件＋共有URL21件＋プリセット4件）。
+  - 共有URLテスト：家具・日本語/絵文字を含む自由パーツの往復、不正JSON/Base64URL/UTF-8、4095/4096/4097文字、50/51行、40文字の名前保持と超過切詰め、ホワイトリスト復元。4096文字ちょうどはペイロード長が4n+1となり正規Base64URLではないため拒否。
+  - プリセットテスト：全3種の入力エラー0件・定番規格への配置、モニター台300×910の1枚、本棚の1段326mm・玄関ラックの幅664mm/1段198mm。
+  - 実ブラウザ：自分の幅777mm/高さ1050mmの設計を保存 → 共有モニター台600mm/100mmを起動 → URLコピーと依頼表を表示 →「自分の設計に戻る」で777mm/1050mmを復元。再度共有設計を起動して650mmに編集するとバナー・ハッシュが消え、再読込後も650mm/100mmを保持。コピーしたURLは期待する共有URLと一致。
+  - `_headers` を実HTTPヘッダーとして付与したローカル本番ビルドで上記を検証し、コンソールの警告・エラー0件。`public/_headers` は `main` と差分なし、`dist/_headers` / `dist/ogp.png` は元ファイルと一致。フォームURL空文字時のリンク非表示も確認。
+  - `git diff --check` 成功。`package.json` / `package-lock.json` / 既存永続化パーサ・板取り計算は変更なし。
+- **検証環境**：端末にnpmがなく、アプリ同梱NodeではmacOSの署名制約によりRollupネイティブモジュールがロード不可だったため、一時ディレクトリへNode **22.23.4** / npm **10.9.9** を用意して上記コマンドを実行。プロジェクト依存への追加なし。
+- **設計差分・補足**：フォームURLの初期値のみユーザー指示を優先して空文字（上記メモ参照）。`src/domain/constants.test.ts` とバナー・操作列のCSSを追加。共有上限はエンコード時にも適用。
+- **未確認・後続範囲**：Vitest更新・全依存 `npm audit` / 最新脆弱性照合は今回未実施（Claude Code担当の後続タスク）。フォーム実URLの遷移・回答受付、SNS上のOGP取得、スマホ実機・紙への印刷は未確認。クリップボード拒否時の案内は実装済みだがブラウザで拒否状態の再現は未実施。公開・マージ・pushは未実施。
 
 ### 2026-12-14 | Antigravity → Codex / Claude Code（v1.1 開発開始）
 - **目的**：6ロール改善会議（`docs/05_improvement_cycle_01.md`）の承認を受け、v1.1（集客・共有・要望回収ループ＋`vitest` 負債解消）を実施する。

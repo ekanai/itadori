@@ -1,5 +1,5 @@
 import type { FurnitureInput } from "../domain/types";
-import { THICKNESSES } from "../domain/constants";
+import { FURNITURE_PRESETS, THICKNESSES } from "../domain/constants";
 import { NumberField, Preset } from "./Fields";
 export const templates = {
   "open-shelf": "オープンシェルフ",
@@ -16,6 +16,17 @@ export function FurnitureForm({
   return (
     <>
       <h2>家具の設計</h2>
+      <fieldset>
+        <legend>定番DIYを読み込む</legend>
+        <div className="choices">
+          {FURNITURE_PRESETS.map((preset) => (
+            <button key={preset.id} onClick={() => change({ ...preset.furniture })}>
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <p className="hint">選ぶと家具の寸法・板厚・組み方をまとめて読み込みます。</p>
+      </fieldset>
       <div className="choices">
         {Object.entries(templates).map(([id, name]) => (
           <button
