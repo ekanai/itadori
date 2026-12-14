@@ -40,9 +40,7 @@ export function SheetDiagramSvg({ sheet: s }: { sheet: PackedSheet }) {
             width={r.lengthMm}
             height={r.widthMm}
           >
-            <title>
-              端材 {r.lengthMm} × {r.widthMm} mm
-            </title>
+            <title>{`端材 ${r.lengthMm} × ${r.widthMm} mm`}</title>
             {r.lengthMm > font * 5 && r.widthMm > font && (
               <text x="50%" y="52%" textAnchor="middle" fontSize={font * 0.7}>
                 端材 {r.lengthMm}×{r.widthMm}
@@ -58,9 +56,7 @@ export function SheetDiagramSvg({ sheet: s }: { sheet: PackedSheet }) {
             width={p.placedLengthMm}
             height={p.placedWidthMm}
           >
-            <title>
-              {p.name} {p.placedLengthMm} × {p.placedWidthMm} mm
-            </title>
+            <title>{`${p.name} ${p.placedLengthMm} × ${p.placedWidthMm} mm`}</title>
             <rect
               width="100%"
               height="100%"

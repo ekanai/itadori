@@ -69,5 +69,7 @@ export const FURNITURE_PRESETS: {
   },
 ];
 
-// フォームの公開後にURLを設定する。空文字の間は導線を表示しない。
-export const FEEDBACK_FORM_URL: string = "";
+// 匿名3問フィードバック（Google フォーム、02_design.md 6.5③）。
+// 空文字にすると結果下・フッターの導線を表示しない（安全分岐は App.tsx の FeedbackLink）。
+export const FEEDBACK_FORM_URL: string =
+  "https://docs.google.com/forms/d/e/1FAIpQLSclSNskHCAfAub9gN3-nwh02KXFg2ne0QSg8oWn-6bOPUsvNg/viewform";
