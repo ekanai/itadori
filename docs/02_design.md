@@ -3,7 +3,7 @@
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
 - **対応する企画書**：`docs/01_concept.md`
 - **関連ADR**：`docs/adr/ADR-0001-architecture-and-woodworking-defaults.md`
-- **最終更新日**：2026-12-08（初版実装・Claude Codeレビュー結果を反映済み）
+- **最終更新日**：2026-12-14（v1.1 仕様追記：定番プリセット・設計シェアURL・OGP・3問フィードバック導線・Vitest v5）
 
 > このドキュメントは **Codex（新規実装）の入力仕様** であり、**Claude Code（分析・テスト・改修）の検証基準** です。
 
@@ -14,7 +14,7 @@
 - **言語 / ビルド**：TypeScript 5.x / Vite 6.x（6.4.6 以上）
 - **UI**：React 19.x / 素の CSS（`src/index.css`、Tailwind 未使用で依存最小化）
 - **アイコン**：`lucide-react`
-- **テスト**：Vitest 3.x（3.2.7 以上、`src/domain/` の純粋ロジック単体テストを最重視）
+- **テスト**：Vitest 5.x（`^5.1.2` 以上、`vite@6.4.6` / Node 22+ 互換。全依存ゼロ脆弱性を維持）
 - **永続化**：ブラウザ `localStorage`（キー：`itadori.v1`、サーバー・DBなし、完全クライアント完結）
 - **ホスティング想定**：Cloudflare Pages または Vercel（静的ビルド `dist/`、無料枠）
 
@@ -33,6 +33,7 @@ projects/itadori/
 ├── index.html                            # meta description / OGP / SVG favicon 設定
 ├── public/
 │   ├── favicon.svg                       # シンプルなSVGファビコン
+│   ├── ogp.png                           # 静的OGPカード画像（1200×630）
 │   └── _headers                          # Cloudflare Pages用セキュリティヘッダー（CSP等）
 ├── package.json
 ├── tsconfig.json
@@ -72,7 +73,9 @@ projects/itadori/
     │   ├── persistence.test.ts           # 永続化・破損データ耐性テスト
     │   ├── previewSelection.ts           # 比較バーの一時プレビュー状態・設計シグネチャ判定
     │   ├── previewSelection.test.ts      # プレビュー自動リセット単体テスト
-    │   └── useItadoriState.ts            # React状態管理フック
+    │   ├── shareUrl.ts                   # 【v1.1】設計シェアURL（#s=...）エンコード/デコード（React非依存）
+    │   ├── shareUrl.test.ts              # 【v1.1】シェアURL往復・4KB/50行/40字上限・破損耐性テスト
+    │   └── useItadoriState.ts            # React状態管理フック（共有URL一時閲覧・localStorage非上書き対応）
     └── components/
         ├── Disclaimer.tsx                # DIY向け免責注記（フッター・印刷シート共用）
         ├── Fields.tsx                    # 数値入力（0表示・空欄NaNエラー扱い）等の共通フィールド
@@ -313,7 +316,42 @@ export interface AutoSelectResult {
   - 白黒印刷・A4出力に最適化したカット依頼表（作成概要・パーツ明細・カット図）
   - DIY向けの簡潔な免責注記（「計算結果は参考値です。実際の木材の反り・寸法公差・ノコ刃の厚みや強度を確認のうえ安全に作業してください」）をフッターおよび印刷シートに表示する
 - **公開用メタ情報（`index.html`）**：
-  - `meta description`、OGP（`og:title`, `og:description`, `og:type`, `og:locale`）、`public/favicon.svg`
+  - `meta description`、OGP（`og:title`, `og:description`, `og:type`, `og:locale`, `og:url`, `og:image`）、Twitter Card（`summary_large_image`）、`public/favicon.svg`、`public/ogp.png`
+
+---
+
+## 6.5 v1.1 追加仕様（集客・共有・フィードバック基盤）
+
+関連意思決定：`docs/05_improvement_cycle_01.md`（6ロール改善会議 Cycle 1）
+
+### ① 定番 DIY プリセット 3 種（`src/domain/constants.ts` / `FurnitureForm.tsx`）
+`FURNITURE_PRESETS` として以下 3 種を定義し、`FurnitureForm` 上部に1タップ読込ボタンを配置する（すべて既存 `FurnitureInput` 互換・バリデーションエラー 0 件・定番規格に収まる寸法）：
+1. **モニター台（机上ラック）**：`u-rack` / `W: 600, H: 100, D: 220, t: 18, top-over`（300×910 1枚で収まる）
+2. **A4本棚（3段）**：`open-shelf` / `W: 600, H: 1050, D: 280, t: 18, shelfCount: 2, top-over`（1段内寸高さ 326mm で A4 ファイル対応）
+3. **玄関ラック（2段）**：`open-shelf` / `W: 700, H: 450, D: 280, t: 18, shelfCount: 1, top-over`（幅内寸 664mm・1段高さ 198mm で靴収納対応）
+
+### ② 設計シェア URL（`src/state/shareUrl.ts` / `useItadoriState.ts`）
+- **URL 形式**：`<origin><pathname>#s=<base64url(JSON)>`（ハッシュフラグメントを使用し、サーバーアクセスログに設計内容を残さない）。
+- **エンコード（`encodeShareHash(state: State): string | null`）**：
+  - 現在の `State` を UTF-8 → Base64URL 化（`+`→`-`, `/`→`_`, `=` 除去）。
+  - `#s=...` 全体が **`MAX_SHARE_HASH_LENGTH = 4096` 文字（4KB）** を超える場合は `null` を返し、UI で共有不可の案内を表示する。
+- **デコード（`decodeShareHash(hash: string): State | null`）**：
+  - `#s=` 接頭辞がない、または `hash.length > 4096` の場合は即 `null`。
+  - デコード・JSON パース失敗時は `null`。
+  - **UI DoS 防御上限**：`parts` が **`MAX_SHARE_PARTS_ROWS = 50` 行** を超える場合は途中で切らず安全のため `null`（無効扱い）とする。各パーツ `name` は **`MAX_PART_NAME_LENGTH = 40` 文字** に切り詰める。
+  - 値検証は `persistence.ts` のホワイトリスト復元ロジックを再利用し、React 標準描画（XSS 防止）で扱う。
+- **`localStorage` 非上書き保護**：
+  - 起動時に有効な `#s=...` がある場合は一時閲覧状態（`isSharedView = true`）で表示し、**訪問者自身の `localStorage`（`itadori.v1`）を上書きしない**。
+  - 共有閲覧中は画面上部に案内バナー＋「自分の設計に戻る」ボタンを表示する。
+  - ユーザーが編集操作を行った時点で `isSharedView = false` とし、`localStorage` へ保存開始＋`history.replaceState` で `#s=...` をクリアする。
+- **コピー導線**：`CuttingLayoutView` 下（「店頭提示用の依頼表を見る」横）に「設計URLをコピー」ボタンを配置（エラー時・4KB超過時は無効または案内表示）。
+
+### ③ 3 問フィードバック外部リンク導線
+- `src/domain/constants.ts` に `FEEDBACK_FORM_URL` 定数を定義する：
+  - `https://docs.google.com/forms/d/e/1FAIpQLSclSNskHCAfAub9gN3-nwh02KXFg2ne0QSg8oWn-6bOPUsvNg/viewform`
+  - ※空文字のときはリンクを非表示にする安全制御も維持する。
+- URL 設定時、結果エリア下（依頼表ボタン周辺）とフッターに匿名 3 問 Google フォームへの外部リンク（`target="_blank" rel="noopener noreferrer"`）を配置する。
+- **iframe 埋込は禁止**（`public/_headers` の厳格 CSP を一切緩和せず維持するため）。
 
 ---
 
@@ -334,4 +372,9 @@ export interface AutoSelectResult {
 - [x] `npm run build` / `npx tsc --noEmit` / `npm test`（354件）がエラーなく通る
 - [x] 3種の家具テンプレート・2Dギロチンカット不変条件・自動選択・永続化耐性・比較バー自動リセットがテストで検証されている
 - [x] ブラウザ上でリアルタイム再計算・リロード復元・印刷プレビュー・厳格CSP（違反ゼロ）が動作する
-- [x] リリース前仕上げ完了（未使用Tailwind削除、OGP/favicon、免責注記、セキュリティヘッダー、`.gitignore` 整備）※`npm ci` / `npm audit` はCI/ビルド環境で最終確認
+- [x] v1.0 リリース完了（`https://itadori-5uu.pages.dev`）
+- [ ] **v1.1 完了条件**：
+  - `vitest@^5.1.2` 更新後、`npm audit --audit-level=high`（`--omit=dev` なし）が脆弱性 0 件でパスする
+  - 定番プリセット 3 種すべてがエラー 0 件かつ定番規格に配置可能であることをテストで検証済み
+  - `shareUrl.ts` の往復一致・4KB/50行/40字上限・破損URL耐性・共有閲覧時の `localStorage` 非上書きがテストで検証済み
+  - `public/ogp.png`・`og:image`・`twitter:card`・外部フィードバックリンク（`rel="noopener noreferrer"`）が反映され、`public/_headers` の CSP 無変更で動作する

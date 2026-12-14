@@ -1,21 +1,38 @@
 # 03. 進捗・ハンドオフログ（Status & Handoff）
 
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
-- **現在フェーズ**：`Launched（v1.0 本番公開完了）`
+- **現在フェーズ**：`v1.1 設計完了・実装待ち（v1.0 本番稼働中）`
 - **公開URL**：`https://itadori-5uu.pages.dev`（Cloudflare Pages）
-- **次のアクション**：スマホ実機・印刷・Cloudflare Web Analytics 有効化を確認し、ユーザー反応を見ながら v1.1（1D角材カット対応等）や2案件目の企画へ進む
+- **次のアクション**：Codex で v1.1 機能実装 → Claude Code で `vitest@^5.1.2` 更新＆異常系・セキュリティテスト拡充 → `main` push で自動公開
 
 ---
 
 ## タスクボード
 
-### Next / Backlog（運用・v1.1 候補）
-- [ ] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化し、本番URLで計測＆CSPエラーなしを確認
-- [ ] スマホ実機＆紙/PDF印刷の最終確認
-- [ ] `devDependencies` の `vitest` を `^5.1.2` へ更新（`tinypool` / `@vitest/mocker` 脆弱性解消）し、ビルドコマンドの `--omit=dev` を外す
-- [ ] （v1.1 候補）1D（角材・2×4 / 1×4）カット対応、家具テンプレート拡充、独自ドメイン設定
+### Ready for Codex（v1.1 新規実装待ち）
+- [ ] `docs/02_design.md` セクション 6.5 に基づく v1.1 実装（作業ブランチ `feat/v1.1` 推奨）：
+  - `FURNITURE_PRESETS`（モニター台・A4本棚・玄関ラック）定義＆ `FurnitureForm` への1タップ読込 UI
+  - `src/state/shareUrl.ts`（`#s=...` エンコード/デコード、4KB/50行/40字上限、`parseSavedState` 検証流用）＋ `shareUrl.test.ts`
+  - `useItadoriState.ts` / `App.tsx`：共有URL一時閲覧（`localStorage` 非上書き＋「自分の設計に戻る」バナー＋編集時保存移行）＆「設計URLをコピー」ボタン
+  - `index.html` の `og:url` / `og:image`（`/ogp.png`）/ `twitter:card` 更新、`FEEDBACK_FORM_URL` 定数（`docs/02_design.md` セクション 6.5 ③ の URL を設定）＋結果下・フッターの外部リンク導線（`rel="noopener noreferrer"`、空文字時は非表示）
+
+### Ready for Claude Code（v1.1 負債解消・テスト拡充・検証待ち）
+- [ ] `vitest` を `^5.1.2` へ更新（`vite@6.4.6` 互換・全テスト＆ビルド確認）
+- [ ] `shareUrl.ts` の異常系・UI DoS 境界値テスト拡充（4096/4097文字、50/51行、40/41文字名、不正UTF-8/Base64URL、XSS文字列、共有閲覧時の `localStorage` 非上書き検証）
+- [ ] `FURNITURE_PRESETS` 全3種のエラー0件・定番規格配置可能テスト、外部リンク `rel="noopener noreferrer"`・CSP 無変更確認
+
+### Ready for User（並行・公開時チェック）
+- [ ] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化
+- [ ] **【v1.1 公開直前に必須】** Google フォームを「非公開」→「公開（回答受付 ON）」へ切替え（作成済み：`docs/02_design.md` セクション 6.5 ③）
+
+### Backlog（v1.1.1 / v1.2 / v2.0）
+- [ ] （v1.1.1）板取り図 PNG 保存
+- [ ] （v1.2）要望上位機能（2Dマス目ビルダー / 1D角材 2×4対応）
+- [ ] （v2.0・人間承認必須）手書き絵・写真からの自動プロット（Pages Functions + Turnstile + Vision LLM + 月額上限）
 
 ### Done
+- [x] v1.1 設計完了（`docs/02_design.md` セクション 6.5 追記・`public/ogp.png` 準備）（Antigravity, 2026-12-14）
+- [x] 6ロール仮想チームによる改善会議 Cycle 1 完了（`docs/05_improvement_cycle_01.md` 作成）（Antigravity + 6ロール, 2026-12-14）
 - [x] Cloudflare Pages 本番デプロイ完了（`https://itadori-5uu.pages.dev`：`npm ci` / `npm audit --omit=dev --audit-level=high` / 全354テスト / `vite build` / `_headers` 適用すべて成功）（2026-12-08）
 - [x] Cloudflare Web Analytics 用 CSP 許可追加（`public/_headers`）（Antigravity, 2026-12-08）
 - [x] 公開前仕上げ（依存削除・プレビュー自動リセット・メタ情報/favicon・免責注記・セキュリティヘッダー・`.gitignore`）（Claude Code, 2026-12-08）
@@ -33,6 +50,14 @@
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-14 | Antigravity → Codex / Claude Code（v1.1 開発開始）
+- **目的**：6ロール改善会議（`docs/05_improvement_cycle_01.md`）の承認を受け、v1.1（集客・共有・要望回収ループ＋`vitest` 負債解消）を実施する。
+- **参照ドキュメント**：`docs/02_design.md`（セクション 6.5 追記済み）、`docs/05_improvement_cycle_01.md`、`AGENTS.md`、`CLAUDE.md`
+- **重要制約（Veto 条件）**：
+  - `public/_headers` の厳格 CSP は**変更しない**（フィードバックは iframe 埋込禁止、必ず `target="_blank" rel="noopener noreferrer"` の外部リンク）。
+  - 設計シェア URL は `#s=...` ハッシュ方式とし、4KB（4096文字）・50行・パーツ名40文字上限を厳守。共有URL閲覧時に訪問者の `localStorage`（`itadori.v1`）を即上書きしないこと。
+  - `public/ogp.png` は静的ファイルとして配置済み。
 
 ### 2026-12-08 | Antigravity：Cloudflare Pages 本番リリース完了（v1.0）
 - **公開URL**：`https://itadori-5uu.pages.dev`（Deployment `3cc49af2-000e-46ac-8e6b-c3642a343b2e`）
