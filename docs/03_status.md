@@ -3,7 +3,7 @@
 - **案件名**：itadori（DIY家具設計＆板取り最適化シミュレーター）
 - **現在フェーズ**：`v1.1 本番公開完了（2026-12-14）・フィードバック受付中`
 - **公開URL**：`https://itadori-5uu.pages.dev`（Cloudflare Pages）
-- **次のアクション**：フィードバック・Web Analytics の推移を見て v1.1.1 / v1.2 の優先度を決める
+- **次のアクション**：作業ブランチ `fix/preset-ui-clarity`（v1.1.2 プリセット × 基本の形 UI 改善）の本番 `main` マージ承認 → マージ＆ブランチ削除・デプロイ確認
 
 ---
 
@@ -21,7 +21,10 @@
 - [x] `shareUrl.ts` の異常系・UI DoS 境界値テスト拡充（4096/4097文字、50/51行、40/41文字名、不正UTF-8/Base64URL、XSS文字列、共有閲覧時の `localStorage` 非上書き検証）
 - [x] `FURNITURE_PRESETS` 全3種のエラー0件・定番規格配置可能テスト、外部リンク `rel="noopener noreferrer"`・CSP 無変更確認
 
-### Ready for User（公開時チェック）
+### Ready for User（人間ゲート・承認待ち）
+- [ ] **v1.1.2（`fix/preset-ui-clarity`）の本番 `main` マージ＆デプロイ承認**：Plan A 実装・全484テスト・コンテナ監査・実ブラウザ（PC / 375px）確認済み。承認後に `main` へマージし、作業ブランチを削除する
+
+### Ready for User（公開時チェック・完了）
 - [x] Cloudflare Pages の Metrics タブから **Web Analytics** を有効化（2026-12-14 Cloudflare API で `web_analytics_tag` 有効化を確認済み）
 - [x] **【v1.1 公開直前に必須】** Google フォームを「非公開」→「公開（回答受付 ON）」へ切替え（ユーザー, 2026-12-14。未ログインで HTTP 200 を確認）（作成済み：`docs/02_design.md` セクション 6.5 ③）
 - [x] `FEEDBACK_FORM_URL` に設計書6.5③のURLを設定済み（Claude Code, 2026-12-14）
@@ -63,6 +66,29 @@
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-15 | Antigravity：v1.1.2 Plan A 実装・コンテナ検証・実ブラウザ確認（ブランチ `fix/preset-ui-clarity`）
+- **承認反映**：ユーザーより Plan A 承認を受け、`docs/02_design.md`（6 / 6.5① / 8）および `docs/07_improvement_cycle_02_preset_ux.md` を更新し、作業ブランチ `fix/preset-ui-clarity` を作成して実装。
+- **主な変更**：
+  - `src/state/presetStatus.ts`（新設）：純粋関数 `resolvePresetStatus`（`applied` / `modified` / `none` の3状態導出）と `nextBasePresetIdOnEdit`（リロード・共有URL直後からの編集引き継ぎ）を実装。`src/domain/`・`localStorage`（`itadori.v1`）・共有URL（`#s=...`）・`public/_headers`（CSP）は完全無変更。
+  - `src/components/FurnitureForm.tsx` / `src/index.css`：上段を淡色枠 `.preset-box`（`まずは見本から試す（1タップ入力）`）へ分離し、緑トグル `aria-pressed` を廃止して形予告つきチップ（`コの字ラック・幅600` 等、UI側導出）に変更。下段に `<fieldset className="shape-group"><legend>基本の形</legend>` を新設し、緑トグルは下段のみに限定。常時マウントの `role="status"` に3状態（`✓「〇〇」の見本を適用中` / `「〇〇」をベースに調整中`＋`見本に戻す` / 空）を表示。
+  - `src/App.tsx`：非永続ローカル state `basePresetId` を追加し、`初期化` および `自分の設計に戻る` 時にリセット。
+  - テスト追加：`src/state/presetStatus.test.ts`（15件）・`src/components/FurnitureForm.test.tsx`（3件）。
+- **コンテナ検証**（`container CLI 1.7.1` / `node:22-slim` / `itadori-node-modules` ボリューム）：
+  - `npm ci --ignore-scripts` / `npx tsc --noEmit` / `npm test` **15ファイル・484件成功** / `npm run build` 成功（JS 255.80 kB・gzip 81.56 kB）/ `npm audit --audit-level=high` **0 vulnerabilities**。
+- **実ブラウザ検証**（`http://localhost:5173`、コンソールエラー 0 件）：
+  - PC（1280×800）：上段 `aria-pressed` 不在・下段「基本の形」のみ緑トグル、モニター台選択→オープンシェルフ変更で「『モニター台』をベースに調整中」＋「見本に戻す」遷移、「見本に戻す」でモニター台（コの字ラック 600×100×220）へ復帰を確認。
+  - モバイル（375×812）：横スクロール溢れなし、全 `.preset-chip` 高さ実測 `44.24 px`（36px以上）。
+- **次工程**：人間承認後に `main` マージ・push・作業ブランチ `fix/preset-ui-clarity` 削除。
+
+### 2026-12-15 | Antigravity + 6ロール仮想チーム：改善会議 Cycle 2（定番DIYプリセット × 基本の形 UI改善）
+- **背景**：ユーザー実機報告「モニター台を選択 → コの字ラックが選択される → オープンシェルフを選択 → モニター台の選択が解除される（定番 × 基本の形の掛け合わせに見えてバグっぽい）」。
+- **6ロール合意**（詳細：`docs/07_improvement_cycle_02_preset_ux.md`）：
+  - 仕様方針：「定番DIY＝形・寸法・板厚・組み方の一括見本」を維持し、掛け合わせ化は構造矛盾・保守爆発のため不採用（Veto）。
+  - UI抜本改善：上段（見本）の緑トグル `aria-pressed` を廃止して淡色枠＋形予告つきチップ化、注記に「下の『基本の形』も切り替わる」と明記、下段に `<fieldset><legend>基本の形</legend>` を新設して緑トグルは下段のみに限定。
+  - 状態表示（推奨 Plan A）：`App.tsx` の非永続ローカル state（`basePresetId`）と既存 `matchingPresetId(f)` で「✓『〇〇』の見本を適用中」／「『〇〇』をベースに調整中＋`見本に戻す`」／未適用を `role="status"` で表示（ドメイン層・`localStorage`・共有URL `#s=...`・厳格 CSP は完全無変更）。ステートレス最小版（Plan B）も併記。
+- **コンテナ確認**：`container --version` は `1.7.1`（最新維持）。`container system status` はサンドボックス制限（`launchctl` 不可）により未確認（実装・検証フェーズで改めて確認）。
+- **次工程**：ユーザー承認（人間ゲート）後、`docs/02_design.md` 更新 → 作業ブランチ `fix/preset-ui-clarity` で改修・テスト。
 
 ### 2026-12-15 | Antigravity：全体ルール反映（Apple `container` 標準化・ブランチ整理・初回疎通確認）
 - **ルール反映**：`AGENTS.md` / `CLAUDE.md` を全体ルール（Apple `container` CLI 標準・作業開始時更新チェック・ブランチ/worktree 削除ルール）に合わせて更新。

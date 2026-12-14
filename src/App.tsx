@@ -12,6 +12,7 @@ import {
   planSignature,
   selectPreview,
 } from "./state/previewSelection";
+import { nextBasePresetIdOnEdit } from "./state/presetStatus";
 import { Header } from "./components/Header";
 import { FurnitureForm } from "./components/FurnitureForm";
 import { FurniturePreviewSvg } from "./components/FurniturePreviewSvg";
@@ -26,7 +27,8 @@ export default function App() {
   const { state, set, saved, isSharedView, returnToOwnDesign } = useItadoriState(),
     { furniture: f, config: c } = state;
   const [previewSel, setPreviewSel] = useState(NO_PREVIEW),
-    [showSheet, show] = useState(false);
+    [showSheet, show] = useState(false),
+    [basePresetId, setBasePresetId] = useState<string | null>(null);
   const shareHash = useMemo(() => encodeShareHash(state), [state]);
   const [copyStatus, setCopyStatus] = useState<{
     hash: string;
@@ -101,6 +103,7 @@ export default function App() {
             if (confirm("設計内容を初期化しますか？")) {
               set(initial);
               setPreviewSel(NO_PREVIEW);
+              setBasePresetId(null);
               show(false);
             }
           }}
@@ -112,6 +115,7 @@ export default function App() {
               <button onClick={() => {
                 returnToOwnDesign();
                 setPreviewSel(NO_PREVIEW);
+                setBasePresetId(null);
                 show(false);
                 setCopyStatus(null);
               }}>自分の設計に戻る</button>
@@ -135,9 +139,17 @@ export default function App() {
                   <>
                     <FurnitureForm
                       f={f}
-                      change={(v) =>
-                        set({ ...state, furniture: { ...f, ...v } })
-                      }
+                      basePresetId={basePresetId}
+                      onSelectPreset={(presetId, furnitureInput) => {
+                        setBasePresetId(presetId);
+                        set({ ...state, furniture: { ...furnitureInput } });
+                      }}
+                      change={(v) => {
+                        setBasePresetId((prev) =>
+                          nextBasePresetIdOnEdit(f, prev),
+                        );
+                        set({ ...state, furniture: { ...f, ...v } });
+                      }}
                     />
                     {!derived.errors.length && (
                       <>

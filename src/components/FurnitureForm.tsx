@@ -1,50 +1,116 @@
 import type { FurnitureInput } from "../domain/types";
-import { FURNITURE_PRESETS, matchingPresetId, THICKNESSES } from "../domain/constants";
+import { FURNITURE_PRESETS, THICKNESSES } from "../domain/constants";
+import { resolvePresetStatus } from "../state/presetStatus";
 import { NumberField, Preset } from "./Fields";
 export const templates = {
   "open-shelf": "オープンシェルフ",
   "simple-box": "シンプルボックス",
   "u-rack": "コの字ラック",
 };
+function presetSummary(furniture: FurnitureInput): string {
+  return `${templates[furniture.templateId]}・幅${furniture.widthMm}`;
+}
 export function FurnitureForm({
   f,
   change,
+  basePresetId = null,
+  onSelectPreset,
 }: {
   f: FurnitureInput;
   change: (v: Partial<FurnitureInput>) => void;
+  basePresetId?: string | null;
+  onSelectPreset?: (presetId: string, furniture: FurnitureInput) => void;
 }) {
-  const presetId = matchingPresetId(f);
+  const presetStatus = resolvePresetStatus(f, basePresetId);
+  const applyPreset = (presetId: string, furniture: FurnitureInput) => {
+    if (onSelectPreset) {
+      onSelectPreset(presetId, { ...furniture });
+    } else {
+      change({ ...furniture });
+    }
+  };
   return (
     <>
       <h2>家具の設計</h2>
-      <fieldset>
-        <legend>定番DIYを読み込む</legend>
+      <fieldset className="preset-box">
+        <legend>まずは見本から試す（1タップ入力）</legend>
+        <div className="choices preset-choices">
+          {FURNITURE_PRESETS.map((preset) => {
+            const applied =
+              presetStatus.kind === "applied" &&
+              presetStatus.preset.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={
+                  applied ? "preset-chip preset-chip-applied" : "preset-chip"
+                }
+                onClick={() => applyPreset(preset.id, preset.furniture)}
+              >
+                <span className="preset-chip-title">
+                  {applied && (
+                    <span className="preset-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
+                  {preset.label}
+                </span>
+                <small className="preset-chip-sub">
+                  {presetSummary(preset.furniture)}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+        <p className="hint preset-hint">
+          押すと下の「基本の形」と寸法・板厚・組み方が見本どおりに切り替わります。読込後は自由に微調整できます。
+        </p>
+        <p className="preset-status" role="status">
+          {presetStatus.kind === "applied" && (
+            <span>
+              <span className="preset-check" aria-hidden="true">
+                ✓
+              </span>
+              「{presetStatus.preset.label}」の見本を適用中
+            </span>
+          )}
+          {presetStatus.kind === "modified" && (
+            <>
+              <span>「{presetStatus.preset.label}」をベースに調整中</span>
+              <button
+                type="button"
+                className="preset-reset-btn"
+                onClick={() =>
+                  applyPreset(
+                    presetStatus.preset.id,
+                    presetStatus.preset.furniture,
+                  )
+                }
+              >
+                見本に戻す
+              </button>
+            </>
+          )}
+        </p>
+      </fieldset>
+      <fieldset className="shape-group">
+        <legend>基本の形</legend>
         <div className="choices">
-          {FURNITURE_PRESETS.map((preset) => (
+          {Object.entries(templates).map(([id, name]) => (
             <button
-              key={preset.id}
-              aria-pressed={preset.id === presetId}
-              onClick={() => change({ ...preset.furniture })}
+              key={id}
+              type="button"
+              aria-pressed={id === f.templateId}
+              onClick={() =>
+                change({ templateId: id as FurnitureInput["templateId"] })
+              }
             >
-              {preset.label}
+              {name}
             </button>
           ))}
         </div>
-        <p className="hint">選ぶと家具の寸法・板厚・組み方をまとめて読み込みます。</p>
       </fieldset>
-      <div className="choices">
-        {Object.entries(templates).map(([id, name]) => (
-          <button
-            key={id}
-            aria-pressed={id === f.templateId}
-            onClick={() =>
-              change({ templateId: id as FurnitureInput["templateId"] })
-            }
-          >
-            {name}
-          </button>
-        ))}
-      </div>
       <p className="hint">外寸は、完成した家具の外側から外側までのサイズです。幅80 cmなら「800」mmと入力します。</p>
       <div className="fields">
         {(["widthMm", "heightMm", "depthMm"] as const).map((k, i) => (

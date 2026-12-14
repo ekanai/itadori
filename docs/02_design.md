@@ -309,7 +309,7 @@ export interface AutoSelectResult {
 ### 全体レイアウト（レスポンシブ 2カラム）
 - **ヘッダー**：`itadori` ロゴ、入力モード切替タブ（`かんたん家具設計` / `自由パーツ入力`）、`カット依頼表を印刷` ボタン（入力エラーまたは未配置時は無効）、`初期化` ボタン
 - **左ペイン（入力・設定エリア）**：
-  - 家具設計モード：3テンプレート選択、外寸（入力例つき）、板厚、棚枚数／背板、組み方（天板の違いの説明つき）、2D正面プレビュー＋内寸、パーツ確認表＋自由編集へのコピー
+  - 家具設計モード：上段に定番見本の一括読込エリア（`まずは見本から試す（1タップ入力）`、非トグルチップ＋3状態表示）、下段に `基本の形`（3テンプレート選択トグル）、外寸（入力例つき）、板厚、棚枚数／背板、組み方（天板の違いの説明つき）、2D正面プレビュー＋内寸、パーツ確認表＋自由編集へのコピー
   - 自由パーツ入力モード：共通板厚欄＋パーツ追加・編集・削除テーブル
   - 板材・カット設定パネル：自動おすすめ／手動指定、切り代（計算例つき）、木目・板取り図・歩留まりの折りたたみ用語説明
 - **右ペイン（板取り結果・図面エリア）**：
@@ -329,8 +329,12 @@ export interface AutoSelectResult {
 
 関連意思決定：`docs/05_improvement_cycle_01.md`（6ロール改善会議 Cycle 1）
 
-### ① 定番 DIY プリセット 3 種（`src/domain/constants.ts` / `FurnitureForm.tsx`）
-`FURNITURE_PRESETS` として以下 3 種を定義し、`FurnitureForm` 上部に1タップ読込ボタンを配置する（すべて既存 `FurnitureInput` 互換・バリデーションエラー 0 件・定番規格に収まる寸法）：
+### ① 定番 DIY プリセット 3 種（`src/domain/constants.ts` / `src/state/presetStatus.ts` / `FurnitureForm.tsx`）
+`FURNITURE_PRESETS` として以下 3 種を定義し、`FurnitureForm` 上部に淡色枠（`.preset-box`）で分離したワンタップ見本読込エリア（`まずは見本から試す（1タップ入力）`）を配置する（すべて既存 `FurnitureInput` 互換・バリデーションエラー 0 件・定番規格に収まる寸法）。
+- **UI 分離（v1.1.2 / `docs/07_improvement_cycle_02_preset_ux.md`）**：
+  - 上段プリセットボタンは下段の `基本の形`（3テンプレート選択トグル）との誤認を防ぐため緑トグル（`aria-pressed`）を付与せず、`preset.furniture` から導出した副表記（例：`コの字ラック・幅600`）つきの一括読込チップ（`type="button"`）とする。
+  - 注記で「下の『基本の形』と寸法・板厚・組み方が見本どおりに切り替わる」旨を明記し、下段は `<fieldset className="shape-group"><legend>基本の形</legend>` として緑トグル（`aria-pressed="true"`）を下段のみに限定する。
+  - 状態表示は React 非依存の純粋関数 `resolvePresetStatus(f, basePresetId)`（`src/state/presetStatus.ts`）と `matchingPresetId(f)` で 3 状態（①全一致時：`✓「〇〇」の見本を適用中`＋該当チップ枠強調、②読込後の変更時：`「〇〇」をベースに調整中`＋`見本に戻す`ボタン、③未適用時：空テキスト）を常時マウントの `role="status"` に描画する。`basePresetId` は `App.tsx` の非永続ローカル state とし、`localStorage`（`itadori.v1`）および共有URL（`#s=...`）には含めない（`初期化`・`自分の設計に戻る` でリセット）。
 1. **モニター台（机上ラック）**：`u-rack` / `W: 600, H: 100, D: 220, t: 18, top-over`（300×910 1枚で収まる）
 2. **A4本棚（3段）**：`open-shelf` / `W: 600, H: 1050, D: 280, t: 18, shelfCount: 2, top-over`（1段内寸高さ 326mm で A4 ファイル対応）
 3. **玄関ラック（2段）**：`open-shelf` / `W: 700, H: 450, D: 280, t: 18, shelfCount: 1, top-over`（幅内寸 664mm・1段高さ 198mm で靴収納対応）
@@ -382,6 +386,9 @@ export interface AutoSelectResult {
 - [x] v1.0 リリース完了（`https://itadori-5uu.pages.dev`）
 - [x] **v1.1 完了条件（2026-12-14 達成）**：
   - `vitest@^5.1.2` 更新後、`npm audit --audit-level=high`（`--omit=dev` なし）が脆弱性 0 件でパスする（Cloudflare Pages ビルドコマンドも `--omit=dev` 撤廃済み）
-  - 定番プリセット 3 種すべてがエラー 0 件かつ定番規格に配置可能であることをテストで検証済み（全453テストパス）
+  - 定番プリセット 3 種すべてがエラー 0 件かつ定番規格に配置可能であること、および `matchingPresetId` をテストで検証済み
   - `shareUrl.ts` / `session.ts` の往復一致・4KB/50行/40字上限・破損URL耐性・XSS・共有閲覧時の `localStorage` 非上書きがテストで検証済み
   - `public/ogp.png`・`og:image`・`twitter:card`・外部フィードバックリンク（`rel="noopener noreferrer"`）が反映され、`public/_headers` の CSP 無変更で本番デプロイ済み
+- [x] **v1.1.2 完了条件（プリセット × 基本の形 UI 改善・`fix/preset-ui-clarity`）**：
+  - 上段プリセットの緑トグル（`aria-pressed`）廃止・形予告つきチップ化、下段 `<fieldset><legend>基本の形</legend>` 新設（緑トグルは下段のみ）、3状態表示（適用中／ベースに調整中＋見本に戻す／未適用）とリセット動作が単体テスト・実ブラウザ（PC・375px）で検証済み（全484テストパス）
+  - Apple `container`（`node:22-slim`）で `npm ci --ignore-scripts` / `tsc` / 全テスト / `build` / `npm audit --audit-level=high`（0件）通過、`public/_headers`（厳格 CSP）無変更を確認済み
