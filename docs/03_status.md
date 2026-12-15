@@ -16,13 +16,6 @@
   - `useItadoriState.ts` / `App.tsx`：共有URL一時閲覧（`localStorage` 非上書き＋「自分の設計に戻る」バナー＋編集時保存移行）＆「設計URLをコピー」ボタン
   - `index.html` の `og:url` / `og:image`（`/ogp.png`）/ `twitter:card` 更新、`FEEDBACK_FORM_URL` 定数（今回のユーザー指示を優先して初期値は空文字）＋結果下・フッターの外部リンク導線（`rel="noopener noreferrer"`、空文字時は非表示）
 
-### Ready for User（マージ承認待ち：`fix/feedback-form-url`）
-- [x] `docs/02_design.md` セクション 6.5 ③ の新 Google フォーム URL へ差し替え（Antigravity・ユーザー明示指示により直接実装、作業ブランチ `fix/feedback-form-url`）：
-  - `src/domain/constants.ts` の `FEEDBACK_FORM_URL` を `https://docs.google.com/forms/d/e/1FAIpQLScpZjC9pv_IOYnu7hWTSa5vFRZNa_Jmmc_yvq4xqikgFwQfMA/viewform` へ更新
-  - `src/domain/constants.test.ts` の期待パスを新 URL に合わせて更新
-  - Apple `container`（`1.7.1` / `node:22-slim`）で `npm ci --ignore-scripts && npx tsc --noEmit && npm test && npm run build && npm audit --audit-level=high` 全通過（15ファイル・484件成功、脆弱性 0 件、`public/_headers` 無変更）
-- [ ] 人間承認後、`main` へマージ・push・`fix/feedback-form-url` 削除
-
 ### Ready for Claude Code（v1.1 負債解消・テスト拡充・検証・完了）
 - [x] `vitest` を `^5.1.2` へ更新（`vite@6.4.6` 互換・全テスト＆ビルド確認）（Claude Code, 2026-12-14）
 - [x] `shareUrl.ts` の異常系・UI DoS 境界値テスト拡充（4096/4097文字、50/51行、40/41文字名、不正UTF-8/Base64URL、XSS文字列、共有閲覧時の `localStorage` 非上書き検証）
@@ -39,6 +32,7 @@
 - [ ] （v2.0・人間承認必須）手書き絵・写真からの自動プロット（Pages Functions + Turnstile + Vision LLM + 月額上限）
 
 ### Done
+- [x] フィードバックフォーム URL 再作成＆差し替え本番反映（`33a9736`、全484テスト、`npm audit` 0件、`fix/feedback-form-url` 削除済み・A4印刷PDF＆共有URLコピー実機確認完了）（2026-12-15）
 - [x] v1.1.2 定番DIY見本と基本の形の UI 分離・3状態フィードバック実装＆本番公開（`cb72bc3`、全484テスト、`npm audit` 0件、`fix/preset-ui-clarity` 削除済み）（2026-12-15）
 - [x] X（`@miuhiiz_work`）で初回告知ポスト公開（`https://x.com/miuhiiz_work/status/2132499532885975180`）（ユーザー, 2026-12-15）
 - [x] 副業・個人開発用 X アカウント開設＆設定完了（`https://x.com/miuhiiz_work`）（ユーザー, 2026-12-15）
@@ -83,7 +77,7 @@
 - **変更ファイル**：`docs/02_design.md`（6.5③）、`docs/03_status.md`、`src/domain/constants.ts`、`src/domain/constants.test.ts`（`public/_headers` は無変更）。
 - **コンテナ検証**（`container CLI 1.7.1` 最新リリース一致・`status: running` / `node:22-slim` / `itadori-node-modules` ボリューム）：
   - `npm ci --ignore-scripts` / `npx tsc --noEmit` / `npm test` **15ファイル・484件成功** / `npm run build` 成功（JS 255.82 kB・gzip 81.56 kB）/ `npm audit --audit-level=high` **0 vulnerabilities**。
-- **次工程**：人間承認後に `main` マージ・`origin/main` push（本番自動デプロイ）・`fix/feedback-form-url` 削除。
+- **マージ＆ブランチ削除（2026-12-15）**：人間承認を受け `fix/feedback-form-url`（`33a9736`）を `main` へ fast-forward マージし、`git branch -d fix/feedback-form-url` で削除完了（残ブランチは `main` / `origin/main` のみ、リモート作業ブランチなし）。`origin/main` へ push して本番デプロイ。
 
 ### 2026-12-15 | Antigravity：v1.1.2 Plan A 実装・コンテナ検証・実ブラウザ確認（ブランチ `fix/preset-ui-clarity`）
 - **承認反映**：ユーザーより Plan A 承認を受け、`docs/02_design.md`（6 / 6.5① / 8）および `docs/07_improvement_cycle_02_preset_ux.md` を更新し、作業ブランチ `fix/preset-ui-clarity` を作成して実装。
