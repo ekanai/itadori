@@ -359,7 +359,7 @@ export interface AutoSelectResult {
 
 ### ③ 3 問フィードバック外部リンク導線
 - `src/domain/constants.ts` に `FEEDBACK_FORM_URL` 定数を定義する：
-  - `https://docs.google.com/forms/d/e/1FAIpQLSclSNskHCAfAub9gN3-nwh02KXFg2ne0QSg8oWn-6bOPUsvNg/viewform`
+  - `https://docs.google.com/forms/d/e/1FAIpQLScpZjC9pv_IOYnu7hWTSa5vFRZNa_Jmmc_yvq4xqikgFwQfMA/viewform`（短縮URL：`https://forms.gle/QWGCVrNx9idW4yxU9`）
   - ※空文字のときはリンクを非表示にする安全制御も維持する。
 - URL 設定時、結果エリア下（依頼表ボタン周辺）とフッターに匿名 3 問 Google フォームへの外部リンク（`target="_blank" rel="noopener noreferrer"`）を配置する。
 - **iframe 埋込は禁止**（`public/_headers` の厳格 CSP を一切緩和せず維持するため）。

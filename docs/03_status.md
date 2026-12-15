@@ -16,7 +16,14 @@
   - `useItadoriState.ts` / `App.tsx`：共有URL一時閲覧（`localStorage` 非上書き＋「自分の設計に戻る」バナー＋編集時保存移行）＆「設計URLをコピー」ボタン
   - `index.html` の `og:url` / `og:image`（`/ogp.png`）/ `twitter:card` 更新、`FEEDBACK_FORM_URL` 定数（今回のユーザー指示を優先して初期値は空文字）＋結果下・フッターの外部リンク導線（`rel="noopener noreferrer"`、空文字時は非表示）
 
-### Ready for Claude Code（v1.1 負債解消・テスト拡充・検証待ち）
+### Ready for User（マージ承認待ち：`fix/feedback-form-url`）
+- [x] `docs/02_design.md` セクション 6.5 ③ の新 Google フォーム URL へ差し替え（Antigravity・ユーザー明示指示により直接実装、作業ブランチ `fix/feedback-form-url`）：
+  - `src/domain/constants.ts` の `FEEDBACK_FORM_URL` を `https://docs.google.com/forms/d/e/1FAIpQLScpZjC9pv_IOYnu7hWTSa5vFRZNa_Jmmc_yvq4xqikgFwQfMA/viewform` へ更新
+  - `src/domain/constants.test.ts` の期待パスを新 URL に合わせて更新
+  - Apple `container`（`1.7.1` / `node:22-slim`）で `npm ci --ignore-scripts && npx tsc --noEmit && npm test && npm run build && npm audit --audit-level=high` 全通過（15ファイル・484件成功、脆弱性 0 件、`public/_headers` 無変更）
+- [ ] 人間承認後、`main` へマージ・push・`fix/feedback-form-url` 削除
+
+### Ready for Claude Code（v1.1 負債解消・テスト拡充・検証・完了）
 - [x] `vitest` を `^5.1.2` へ更新（`vite@6.4.6` 互換・全テスト＆ビルド確認）（Claude Code, 2026-12-14）
 - [x] `shareUrl.ts` の異常系・UI DoS 境界値テスト拡充（4096/4097文字、50/51行、40/41文字名、不正UTF-8/Base64URL、XSS文字列、共有閲覧時の `localStorage` 非上書き検証）
 - [x] `FURNITURE_PRESETS` 全3種のエラー0件・定番規格配置可能テスト、外部リンク `rel="noopener noreferrer"`・CSP 無変更確認
@@ -64,6 +71,19 @@
 ---
 
 ## AI間ハンドオフログ
+
+### 2026-12-15 | Antigravity：フィードバックフォーム URL 差し替え実装・コンテナ検証＆印刷 PDF 実機確認（ブランチ `fix/feedback-form-url`）
+- **背景**：別 Google アカウントで作成していた旧フォームを差し替えるため、ユーザー側で新フォーム（`https://forms.gle/QWGCVrNx9idW4yxU9`）を再作成。ユーザー明示指示（「このまま Antigravity でやっちゃいますか」）に基づき作業ブランチ `fix/feedback-form-url` で直接実装・検証を実施。
+- **新フォーム事前確認**：
+  - リダイレクト先正規 URL：`https://docs.google.com/forms/d/e/1FAIpQLScpZjC9pv_IOYnu7hWTSa5vFRZNa_Jmmc_yvq4xqikgFwQfMA/viewform`
+  - 未ログイン GET で **HTTP 200**、タイトル「家具設計ツールに関するアンケート」、メールアドレス入力欄なし（匿名・PII 非収集）を確認済み。
+- **実機確認結果（ユーザー実施＋PDF 確認）**：
+  - 共有 URL コピー：問題なし。
+  - A4 印刷 PDF（Gmail 添付「itadori | 家具設計と板取り.pdf」）：1ページに収まり、パーツ表・カット図・端材ハッチング・木目方向・免責注記ともに崩れ・文字重なりゼロを確認。
+- **変更ファイル**：`docs/02_design.md`（6.5③）、`docs/03_status.md`、`src/domain/constants.ts`、`src/domain/constants.test.ts`（`public/_headers` は無変更）。
+- **コンテナ検証**（`container CLI 1.7.1` 最新リリース一致・`status: running` / `node:22-slim` / `itadori-node-modules` ボリューム）：
+  - `npm ci --ignore-scripts` / `npx tsc --noEmit` / `npm test` **15ファイル・484件成功** / `npm run build` 成功（JS 255.82 kB・gzip 81.56 kB）/ `npm audit --audit-level=high` **0 vulnerabilities**。
+- **次工程**：人間承認後に `main` マージ・`origin/main` push（本番自動デプロイ）・`fix/feedback-form-url` 削除。
 
 ### 2026-12-15 | Antigravity：v1.1.2 Plan A 実装・コンテナ検証・実ブラウザ確認（ブランチ `fix/preset-ui-clarity`）
 - **承認反映**：ユーザーより Plan A 承認を受け、`docs/02_design.md`（6 / 6.5① / 8）および `docs/07_improvement_cycle_02_preset_ux.md` を更新し、作業ブランチ `fix/preset-ui-clarity` を作成して実装。

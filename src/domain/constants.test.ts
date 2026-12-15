@@ -56,7 +56,7 @@ describe("FEEDBACK_FORM_URL", () => {
     const url = new URL(FEEDBACK_FORM_URL);
     expect(url.protocol).toBe("https:");
     expect(url.hostname).toBe("docs.google.com");
-    expect(url.pathname).toBe("/forms/d/e/1FAIpQLSclSNskHCAfAub9gN3-nwh02KXFg2ne0QSg8oWn-6bOPUsvNg/viewform");
+    expect(url.pathname).toBe("/forms/d/e/1FAIpQLScpZjC9pv_IOYnu7hWTSa5vFRZNa_Jmmc_yvq4xqikgFwQfMA/viewform");
   });
 });
 
